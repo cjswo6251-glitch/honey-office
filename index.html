@@ -285,7 +285,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CK='honey-live-cfg';
 let cfg=null,me=CEO,msgs=[],tasks=[],subs=[],stat=[],teams=[],depts=[],logs=[],co='Honey 컴퍼니',orgEdit=null,selTeam='',inv='피클',drafts={},busy=false,pend=false,lastId=0,poll=null,opsOpen=false;
 const isMaster=()=>!!(cfg&&cfg.m)&&me===CEO;
-const isCoo=()=>!!(cfg&&(cfg.c||cfg.m))&&me===COO;
+const isCoo=()=>!!(cfg&&cfg.c)&&me===COO;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)};
 function copyOld(x){const ta=document.createElement('textarea');ta.value=x;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,x.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
 async function copy(x){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(x);ok=true}}catch(e){}if(!ok)ok=copyOld(x);toast(ok?'복사했어요.':'복사가 막혀 있어요. 아래 상자의 글을 길게 눌러 직접 복사하세요.');return ok}
@@ -429,12 +429,14 @@ $('#connect').addEventListener('click',async()=>{const u=$('#sU').value.trim().r
   try{const r=await api('depts?select=id');if(!r.length)throw new Error('부서 테이블이 비어 있어요');save();me=CEO;start()}catch(e){cfg=null;$('#sMsg').textContent='연결 실패: SQL을 실행했는지, 키가 SQL과 같은지 확인하세요. ('+e.message.slice(0,60)+')'}});
 function save(){try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(e){}}
 function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(!(h.get('u')&&h.get('a')&&h.get('k')))return;
+  let old=null;try{old=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
   cfg={u:h.get('u').replace(/\/$/,''),a:h.get('a'),k:h.get('k'),m:h.get('m')||'',c:h.get('c')||''};
-  if(NAMES.includes(h.get('as')))me=h.get('as');else if(!cfg.m)me=cfg.c?COO:PN[0];save();history.replaceState(null,'',location.pathname+location.search)}
+  if(old&&old.u===cfg.u&&old.k===cfg.k){cfg.m=cfg.m||old.m||'';cfg.c=cfg.c||old.c||''}  /* 같은 회사면 이 기기에 있던 대표·총괄 키는 지우지 않음 */
+  if(NAMES.includes(h.get('as')))me=h.get('as');else if(!cfg.m)me=cfg.c?COO:PN[0];else me=CEO;save();history.replaceState(null,'',location.pathname+location.search)}
 $('#logout').addEventListener('click',()=>{try{localStorage.removeItem(CK)}catch(e){}clearInterval(poll);cfg=null;showSetup()});
 
 /* ---------- Supabase REST ---------- */
-async function api(path,opt={}){const h={apikey:cfg.a,'x-room-key':cfg.k,'Content-Type':'application/json',Prefer:'return=representation'};if(/^eyJ/.test(cfg.a))h.Authorization='Bearer '+cfg.a;if(cfg.m)h['x-master-key']=cfg.m;if(cfg.c)h['x-chief-key']=cfg.c;
+async function api(path,opt={}){const h={apikey:cfg.a,'x-room-key':cfg.k,'Content-Type':'application/json',Prefer:'return=representation'};if(/^eyJ/.test(cfg.a))h.Authorization='Bearer '+cfg.a;if(cfg.m&&me===CEO)h['x-master-key']=cfg.m;if(cfg.c&&me===COO)h['x-chief-key']=cfg.c;
   const r=await fetch(`${cfg.u}/rest/v1/${path}`,{...opt,headers:h});const t=await r.text();
   if(!r.ok){let msg=t;try{msg=JSON.parse(t).message||t}catch(e){}throw new Error(msg.slice(0,140))}return t?JSON.parse(t):[]}
 const post=(kind,body,task_id=null,team=null)=>api('messages',{method:'POST',body:JSON.stringify({sender:me,body,kind,task_id,team})});
