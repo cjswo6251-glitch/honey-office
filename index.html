@@ -242,6 +242,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
       <p class="muted" id="hostWarn"></p>
       <pre id="invite" style="margin-top:10px"></pre>
       <div class="acts"><button class="pri" type="button" id="cpInv">초대장 복사</button><button type="button" id="cpMaster">내 휴대폰용 대표 링크 복사</button><button type="button" id="logout">연결 정보 지우기</button></div>
+      <div id="mBox" class="hidden" style="margin-top:12px"><label for="mLink">대표 링크 (본인 휴대폰에만 보내세요)</label><textarea id="mLink" rows="4" readonly style="font-size:13px"></textarea><div class="acts"><button type="button" id="mSel">전체 선택</button><button type="button" id="mHide">숨기기</button></div></div>
     </div>
   </div>
 </section>
@@ -286,7 +287,8 @@ let cfg=null,me=CEO,msgs=[],tasks=[],subs=[],stat=[],teams=[],depts=[],logs=[],c
 const isMaster=()=>!!(cfg&&cfg.m)&&me===CEO;
 const isCoo=()=>!!(cfg&&(cfg.c||cfg.m))&&me===COO;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)};
-async function copy(x){try{await navigator.clipboard.writeText(x);toast('복사했어요.')}catch(e){toast('복사가 막혀 있어요. 글을 길게 눌러 직접 복사하세요.')}}
+function copyOld(x){const ta=document.createElement('textarea');ta.value=x;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,x.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+async function copy(x){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(x);ok=true}}catch(e){}if(!ok)ok=copyOld(x);toast(ok?'복사했어요.':'복사가 막혀 있어요. 아래 상자의 글을 길게 눌러 직접 복사하세요.');return ok}
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return(d.toDateString()===new Date().toDateString()?'':`${d.getMonth()+1}/${d.getDate()} `)+`${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
@@ -689,7 +691,10 @@ $('#cf').addEventListener('submit',async e=>{e.preventDefault();const b=$('#cbod
 $('#cbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#cf').requestSubmit()}});
 $('#invChips').addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b){inv=b.dataset.iv;renderInvite()}});
 $('#cpInv').addEventListener('click',()=>{renderInvite();copy($('#invite').textContent)});
-$('#cpMaster').addEventListener('click',()=>{if(!cfg.m){toast('대표 키가 없는 기기예요.');return}copy(`${location.origin+location.pathname}#u=${encodeURIComponent(cfg.u)}&a=${encodeURIComponent(cfg.a)}&k=${encodeURIComponent(cfg.k)}&m=${encodeURIComponent(cfg.m)}&c=${encodeURIComponent(cfg.c||'')}`);toast('대표 링크를 복사했어요. 내 휴대폰에서만 여세요.')});
+$('#cpMaster').addEventListener('click',async()=>{if(!cfg.m){toast('대표 키가 없는 기기예요.');return}const L=`${location.origin+location.pathname}#u=${encodeURIComponent(cfg.u)}&a=${encodeURIComponent(cfg.a)}&k=${encodeURIComponent(cfg.k)}&m=${encodeURIComponent(cfg.m)}&c=${encodeURIComponent(cfg.c||'')}`;
+  $('#mLink').value=L;$('#mBox').classList.remove('hidden');const ok=await copy(L);if(ok)toast('대표 링크를 복사했어요. 내 휴대폰에서만 여세요.');$('#mLink').focus();$('#mLink').select()});
+$('#mSel').addEventListener('click',()=>{$('#mLink').focus();$('#mLink').select();$('#mLink').setSelectionRange(0,$('#mLink').value.length)});
+$('#mHide').addEventListener('click',()=>{$('#mLink').value='';$('#mBox').classList.add('hidden')});
 
 /* ---------- 시작 ---------- */
 readHash();
