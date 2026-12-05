@@ -324,6 +324,12 @@ create table if not exists task_log(id bigserial primary key, task_id bigint, pa
 alter table task_log add column if not exists dept text;
 alter table task_log add column if not exists head text;
 
+-- Data API 접근 권한 (RLS가 실제 출입을 막음)
+grant usage on schema public to anon;
+grant select, insert, update, delete on messages, tasks, subtasks, agent_status, parts, depts, company to anon;
+grant select on task_log to anon;
+grant usage, select on all sequences in schema public to anon;
+
 -- 출입 키(모두) / 총괄 키(클로드) / 대표 키(대표님)
 create or replace function public.room_ok() returns boolean language sql stable as $$
   select coalesce(current_setting('request.headers', true)::json->>'x-room-key','') = '${q(k)}' $$;
