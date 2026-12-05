@@ -242,6 +242,8 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
       <p class="muted" id="hostWarn"></p>
       <pre id="invite" style="margin-top:10px"></pre>
       <div class="acts"><button class="pri" type="button" id="cpInv">초대장 복사</button><button type="button" id="cpMaster">내 휴대폰용 대표 링크 복사</button><button type="button" id="logout">연결 정보 지우기</button></div>
+      <div class="acts" id="sqlAgainWrap"><button type="button" id="sqlAgain">현재 키로 SQL 다시 보기 (업그레이드용)</button></div>
+      <div id="sqlBox" class="hidden" style="margin-top:12px"><label for="sqlTxt">이 SQL을 Supabase SQL Editor에서 다시 실행하면 키는 그대로, 새 기능만 추가돼요. 어디에도 공유하지 마세요.</label><textarea id="sqlTxt" rows="6" readonly style="font-size:12px"></textarea><div class="acts"><button type="button" id="sqlCopy">복사</button><button type="button" id="sqlHide">숨기기</button></div></div>
       <div id="mBox" class="hidden" style="margin-top:12px"><label for="mLink">대표 링크 (본인 휴대폰에만 보내세요)</label><textarea id="mLink" rows="4" readonly style="font-size:13px"></textarea><div class="acts"><button type="button" id="mSel">전체 선택</button><button type="button" id="mHide">숨기기</button></div></div>
     </div>
   </div>
@@ -319,6 +321,7 @@ alter table tasks add column if not exists feedback text default '';
 alter table tasks add column if not exists result text default '';
 alter table tasks add column if not exists chief_note text default '';
 alter table tasks add column if not exists rating int;
+alter table tasks add column if not exists parent bigint;
 create table if not exists subtasks(id bigserial primary key, task_id bigint not null, member text not null, ask text not null, answer text default '', status text default 'open', created_at timestamptz default now(), updated_at timestamptz default now());
 create table if not exists agent_status(agent text primary key, state text default '대기', note text default '', updated_at timestamptz default now());
 create table if not exists company(id int primary key default 1, name text not null default 'Honey 컴퍼니');
@@ -359,12 +362,18 @@ drop policy if exists room_read on task_log; create policy room_read on task_log
 create or replace function public.guard_tasks() returns trigger language plpgsql as $$
 begin
   if tg_op = 'INSERT' then
-    if not master_ok() then raise exception '지시는 대표만 할 수 있어요'; end if; return new;
+    if master_ok() then return new; end if;
+    -- 운영총괄은 대표가 수락한 업무의 후속 업무만, 팀을 정해서 만들 수 있음
+    if chief_ok() and new.parent is not null and new.part is not null and new.status = 'assigned'
+       and coalesce(new.feedback,'') = '' and new.rating is null
+       and exists (select 1 from tasks p where p.id = new.parent and p.status in ('approved','done','closed')) then
+      new.updated_at = now(); return new; end if;
+    raise exception '새 업무는 대표 지시나, 대표가 수락한 건의 후속 업무로만 만들 수 있어요';
   elsif tg_op = 'DELETE' then
     if not master_ok() then raise exception '삭제는 대표만 할 수 있어요'; end if; return old;
   end if;
   if not master_ok() then
-    if new.title is distinct from old.title or new.cond is distinct from old.cond
+    if new.title is distinct from old.title or new.cond is distinct from old.cond or new.parent is distinct from old.parent
        or new.feedback is distinct from old.feedback or new.rating is distinct from old.rating then
       raise exception '지시 내용·피드백·평가는 대표만 바꿀 수 있어요'; end if;
     if new.part is distinct from old.part and not (chief_ok() and old.status in ('wait','revise','assigned','back')) then
@@ -449,9 +458,13 @@ function thread(t){const ms=msgs.filter(m=>m.task_id===t.id);if(!ms.length)retur
 function subsHTML(t,canAnswer){const ss=subs.filter(s=>s.task_id===t.id);if(!ss.length)return'';const dn=ss.filter(s=>s.status==='done').length;
   return `<div class="subs"><div class="meta">업무 분장 ${dn}/${ss.length} 제출</div>${ss.map(s=>`<div class="sub"><span class="who">${esc(s.member)}</span> <span class="tag${s.status==='done'?' green':''}">${s.status==='done'?'제출':'진행'}</span><div class="ask">${esc(s.ask)}</div>${s.answer?`<div class="ans">${esc(s.answer)}</div>`:''}${canAnswer&&s.member===me&&t.status==='doing'?`${ta('sub:'+s.id,'내 몫 결과 (출처·시각 포함)')}<div class="acts"><button data-a="subdone" data-s="${s.id}">${s.status==='done'?'다시 제출':'내 몫 제출'}</button></div>`:''}</div>`).join('')}</div>`}
 const teamSelect=(k,cur)=>`<select data-k="${k}">${depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${(drafts[k]??cur)===t.id?' selected':''}>${esc(t.name)}팀 (${esc(t.lead)}★)</option>`).join('')}</optgroup>`).join('')}</select>`;
+function kidsHTML(t){const ks=tasks.filter(x=>x.parent===t.id);if(!ks.length)return'';return `<div class="subs"><div class="meta">후속 업무 ${ks.length}건</div>${ks.map(k=>`<div class="sub"><span class="who">#${k.id} ${esc(teamOf(k.part).name)}팀</span> <span class="tag">${ST[k.status]||k.status}</span><div class="ask">${esc(k.title)}</div></div>`).join('')}</div>`}
+function followHTML(t){const n=+(drafts[t.id+':fn']||1);let rows='';for(let i=0;i<n;i++)rows+=`<div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:4px">${teamSelect(t.id+':ft'+i,'')}${ta(t.id+':fx'+i,'후속 업무 내용 (대표님이 수락한 범위 안에서)',2)}</div>`;
+  return `<details class="more"${drafts[t.id+':fopen']?' open':''} data-fo="${t.id}"><summary>수락된 건으로 후속 업무 만들기</summary>${rows}<div class="acts"><button data-a="frow">줄 추가</button><button class="pri" data-a="follow">후속 업무 만들기</button></div></details>`}
 function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||[]).includes(me),lead=p.lead===me,head=d.head===me,M=isMaster(),C=isCoo();
   const tc={review:' red',done:' green',chief:' violet',dept:' teal'}[t.status]||'';
   let h=`<article class="card ${t.status}" data-t="${t.id}"><div class="meta"><span class="tag${tc}">${ST[t.status]||t.status}</span> ${t.part?`${esc(d.name)} · ${esc(p.name)}팀`:'운영총괄'} · #${t.id} · ${ago(t.updated_at)}${t.rating?` · 평가 ${RATE[t.rating]}`:''}</div><h4>${esc(t.title)}</h4>`;
+  if(t.parent)h+=`<div class="meta">#${t.parent}의 후속 업무 (운영총괄 배분)</div>`;
   if(t.cond)h+=`<div class="meta">조건: ${esc(t.cond)}</div>`;
   if(t.feedback&&!['closed'].includes(t.status))h+=`<div class="box fb"><b>대표 피드백</b>${esc(t.feedback)}</div>`;
   const detail=(ws=true)=>`${t.proposal?`<div class="box"><b>팀장 결재안 (${esc(p.lead)})</b>${esc(t.proposal)}</div>`:''}${t.dept_note?`<div class="box dn"><b>부서장 의견 (${esc(d.head)})</b>${esc(t.dept_note)}</div>`:''}${ws?subsHTML(t,false):''}`;
@@ -471,6 +484,8 @@ function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||
   }else if(C){
     if(['wait','revise'].includes(t.status))a=`<div class="meta" style="margin-top:8px">배정할 팀</div>${teamSelect(k('team'),t.part||'')}<div class="acts"><button class="pri" data-a="assign">팀에 배정</button></div>${ta(k('final'),'직접 처리할 땐 여기에 최종 보고: 결론 · 근거 · 대표님이 결정할 것 · 비용·위험')}<div class="acts"><button data-a="final">직접 처리해 최종 보고</button></div>`;
     else if(t.status==='chief')a=`${ta(k('final'),'최종 보고: 결론(한 줄) · 근거 · 대표님이 결정할 것 · 비용·위험 · 팀이 한 일 요약')}<div class="acts"><button class="pri" data-a="final">대표님께 최종 보고</button><button class="no" data-a="cback">팀으로 되돌리기</button></div>`;
+    else if(t.status==='approved'&&!t.part)a=`${ta(k('res'),'직접 처리한 일의 실행 결과')}<div class="acts"><button class="pri" data-a="report">완료 보고</button></div>${followHTML(t)}`;
+    else if(['approved','done','closed'].includes(t.status))a=followHTML(t);
     else if(['assigned','back','doing','dept'].includes(t.status))a=`<details class="more"><summary>총괄 개입</summary>${teamSelect(k('team'),t.part||'')}<div class="acts"><button data-a="assign">다른 팀에 재배정</button></div>${ta(k('final'),'급할 때: 지금까지 내용으로 최종 보고')}<div class="acts"><button data-a="final">바로 최종 보고</button></div></details>`;
   }else{
     if(inTeam&&['assigned','back'].includes(t.status))a=`<div class="acts"><button class="pri" data-a="start">팀 작업 시작</button></div>`;
@@ -479,11 +494,11 @@ function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||
       a+=subsHTML(t,true).replace('<div class="subs">','<div class="subs" style="margin-top:10px">');
       a+=`${ta(k('note'),'자유 의견·추가 자료')}<div class="acts"><button data-a="note">의견 남기기</button></div>`;
       if(lead){const ss=subs.filter(s=>s.task_id===t.id),dn=ss.filter(s=>s.status==='done').length;a+=`${ta(k('prop'),'결재안: 최종 제안 · 근거(팀원 제출 종합) · 대표님이 결정할 것 · 비용·위험')}<div class="acts"><button class="pri" data-a="submit">부서장에게 올리기</button>${ss.length&&dn<ss.length?`<span class="muted">아직 ${ss.length-dn}명 미제출</span>`:''}</div>`}
-      return h+a+thread(t)+'</article>'}
+      return h+a+kidsHTML(t)+thread(t)+'</article>'}
     if(head&&t.status==='dept')a=`${ta(k('dnote'),'부서장 의견: 부서 관점에서 확인한 것 · 보완할 것 · 다른 팀과 겹치는 것')}<div class="acts"><button class="pri" data-a="dup">총괄에게 올리기</button><button class="no" data-a="dback">팀으로 되돌리기</button></div>`;
     if(inTeam&&t.status==='approved')a=`${ta(k('res'),'실행 결과 · 한 일/못 한 일 · 남은 확인')}<div class="acts"><button class="pri" data-a="report">완료 보고</button></div>`;
   }
-  return h+a+thread(t)+'</article>'}
+  return h+a+kidsHTML(t)+thread(t)+'</article>'}
 
 /* ---------- 조직도 ---------- */
 const fresh=n=>{const s=stat.find(x=>x.agent===n);return s&&s.updated_at&&Date.now()-new Date(s.updated_at)<36e5};
@@ -505,10 +520,10 @@ function renderStats(){$('#sReview').textContent=tasks.filter(t=>t.status==='rev
   $('#sDoing').textContent=tasks.filter(t=>['assigned','back','doing','dept','approved'].includes(t.status)).length;$('#sDaily').textContent=dailyOf('chief',day0())?'도착':'아직'}
 function renderInbox(){let list;
   if(isMaster()){$('#inboxTitle').textContent='최종 보고함';$('#inboxSub').textContent='운영총괄이 정리한 최종 보고와 완료 보고만 와요. 수락 전까지 직원들은 결제·확정·발송·게시를 하지 않아요.';list=tasks.filter(t=>t.status==='review'||t.status==='done')}
-  else if(me===COO){$('#inboxTitle').textContent='운영총괄 업무함';$('#inboxSub').textContent=isCoo()?'대표님 지시를 팀에 배정하거나 직접 처리하고, 부서장이 올린 건을 정리해 최종 보고해요.':'총괄 키가 없는 기기라 보기만 할 수 있어요.';list=tasks.filter(t=>['wait','revise','chief'].includes(t.status))}
+  else if(me===COO){$('#inboxTitle').textContent='운영총괄 업무함';$('#inboxSub').textContent=isCoo()?'대표님 지시를 팀에 배정하거나 직접 처리하고, 부서장이 올린 건을 정리해 최종 보고해요.':'총괄 키가 없는 기기라 보기만 할 수 있어요.';list=tasks.filter(t=>['wait','revise','chief'].includes(t.status)||(t.status==='approved'&&!tasks.some(x=>x.parent===t.id)))}
   else{const hd=myDepts(me).map(d=>d.id);$('#inboxTitle').textContent=`${me} ${rank(me)}의 할 일`;$('#inboxSub').textContent=`직책: ${roles(me)}`;
     list=tasks.filter(t=>(myTeams(me).some(p=>p.id===t.part)&&['assigned','back','doing','approved'].includes(t.status))||(t.status==='dept'&&hd.includes(teamOf(t.part).dept)))}
-  const pri={review:0,chief:0,dept:0,wait:1,revise:0};list.sort((a,b)=>(pri[a.status]??2)-(pri[b.status]??2)||new Date(a.updated_at)-new Date(b.updated_at));
+  const pri={review:0,chief:0,dept:0,wait:1,revise:0,approved:3};list.sort((a,b)=>(pri[a.status]??2)-(pri[b.status]??2)||new Date(a.updated_at)-new Date(b.updated_at));
   $('#inbox').innerHTML=list.length?list.map(cardHTML).join(''):`<div class="empty">${isMaster()?'올라온 최종 보고가 없어요. 위에서 지시해 보세요.':'지금 맡은 일이 없어요.'}</div>`}
 function renderOrder(){$('#oto').innerHTML=`<option value="">운영총괄에게 맡기기 (추천)</option>`+depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${t.id===selTeam?' selected':''}>${esc(t.name)}팀 바로 배정</option>`).join('')}</optgroup>`).join('');
   const v=$('#oto').value;$('#tguide').textContent=v?`${teamOf(v).name}팀 규칙: ${GUIDE[v]||''}`:'클로드가 알맞은 부서·팀을 골라 배정하거나, 간단한 일은 직접 처리해요.';
@@ -552,7 +567,7 @@ function renderBoard(){$('#board').innerHTML=COLS.map(([k,n,ss])=>{const it=task
 function msgLi(m){if(m.kind&&m.kind!=='chat')return `<li class="msg sys">${esc(m.sender)} · ${esc((m.kind==='daily'?'조회 ':m.kind==='weekly'?'주간 총평 ':'')+m.body.split('\n')[0].slice(0,70))}${m.task_id?` (#${m.task_id})`:''} · ${hm(m.created_at)}</li>`;
   return `<li class="msg${m.sender===me?' me':''}"><div class="nm">${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body">${esc(m.body)}</div></li>`}
 function renderChat(){const c=$('#chat'),end=c.scrollHeight-c.scrollTop-c.clientHeight<60;c.innerHTML=msgs.slice(-150).map(msgLi).join('')||'<li class="muted">아직 대화가 없어요.</li>';if(end)c.scrollTop=c.scrollHeight}
-function renderOps(){const show=!isMaster()||opsOpen;$('#ops').classList.toggle('hidden',!show);$('#opsBar').classList.toggle('hidden',!isMaster());$('#opsBtn').textContent=opsOpen?'운영 현황 접기':'운영 현황 펼치기 (작업판 · 팀 조회 · 업무 평가 · 초대장)'}
+function renderOps(){$('#sqlAgainWrap').classList.toggle('hidden',!isMaster());if(!isMaster())$('#sqlBox').classList.add('hidden');const show=!isMaster()||opsOpen;$('#ops').classList.toggle('hidden',!show);$('#opsBar').classList.toggle('hidden',!isMaster());$('#opsBtn').textContent=opsOpen?'운영 현황 접기':'운영 현황 펼치기 (작업판 · 팀 조회 · 업무 평가 · 초대장)'}
 function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="chip${n===inv?' on':''}" data-iv="${esc(n)}">${esc(n)}</button>`).join('');
   const base=location.origin+location.pathname,link=`${base}#u=${encodeURIComponent(cfg.u)}&a=${encodeURIComponent(cfg.a)}&k=${encodeURIComponent(cfg.k)}&as=${encodeURIComponent(inv)}`;
   const H=`-H "apikey: ${cfg.a}"${/^eyJ/.test(cfg.a)?` -H "Authorization: Bearer ${cfg.a}"`:''} -H "x-room-key: ${cfg.k}" -H "Content-Type: application/json"`,R=`${cfg.u}/rest/v1`;
@@ -636,6 +651,7 @@ function start(){$('#setup').classList.add('hidden');$('#app').classList.remove(
 $('#as').addEventListener('change',e=>{me=e.target.value;orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.fo){if(d.open)drafts[d.dataset.fo+':fopen']=1;else delete drafts[d.dataset.fo+':fopen']}},true);
 async function setStatus(st,note){if(isMaster())return;try{await api(`agent_status?agent=eq.${encodeURIComponent(me)}`,{method:'PATCH',body:JSON.stringify({state:st,note:(note||'').slice(0,16),updated_at:new Date().toISOString()})})}catch(e){}}
 async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id==card.dataset.t);if(!t)return;const a=btn.dataset.a,d=f=>(drafts[t.id+':'+f]||'').trim(),clr=f=>delete drafts[t.id+':'+f];
   const patch=b=>api(`tasks?id=eq.${t.id}`,{method:'PATCH',body:JSON.stringify(b)});const need=(f,msg)=>{if(!d(f)){toast(msg);btn.disabled=false;return true}};const p=teamOf(t.part);
@@ -644,6 +660,11 @@ async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id=
     if(a==='assign'){const team=d('team')||t.part||teams[0].id;await patch({status:'assigned',part:team});await post('system',`${deptOf(teamOf(team).dept).name} ${teamOf(team).name}팀에 배정 (팀장 ${teamOf(team).lead})`,t.id);clr('team');await setStatus('대기','배정 #'+t.id)}
     else if(a==='final'){if(need('final','최종 보고를 먼저 적어 주세요.'))return;await patch({status:'review',chief_note:d('final')});await post('decision','대표님께 최종 보고\n'+d('final'),t.id);clr('final');await setStatus('대기','최종 보고 #'+t.id)}
     else if(a==='cback'){if(need('final','되돌리는 이유를 적어 주세요.'))return;await patch({status:'back',chief_note:d('final')});await post('decision','총괄이 팀으로 되돌림: '+d('final'),t.id);clr('final')}
+    else if(a==='frow'){drafts[t.id+':fn']=(+(drafts[t.id+':fn']||1))+1;drafts[t.id+':fopen']=1;btn.disabled=false;renderInbox();renderBoard();return}
+    else if(a==='follow'){const n=+(drafts[t.id+':fn']||1),rows=[];for(let i=0;i<n;i++){const x=(drafts[t.id+':fx'+i]||'').trim();if(x)rows.push([drafts[t.id+':ft'+i]||teams[0].id,x])}
+      if(!rows.length){toast('후속 업무 내용을 적어 주세요.');btn.disabled=false;return}
+      for(const [team,x] of rows){const r=await api('tasks',{method:'POST',body:JSON.stringify({title:x.slice(0,300),part:team,status:'assigned',parent:t.id})});await post('system',`#${t.id}의 후속 업무 #${r[0].id} → ${teamOf(team).name}팀 (팀장 ${teamOf(team).lead})`,r[0].id)}
+      for(let i=0;i<n;i++){delete drafts[t.id+':fx'+i];delete drafts[t.id+':ft'+i]}delete drafts[t.id+':fn'];delete drafts[t.id+':fopen'];await post('decision',`후속 업무 ${rows.length}건 배분: `+rows.map(r=>`${teamOf(r[0]).name}팀 ← ${r[1].slice(0,30)}`).join(' / '),t.id);await setStatus('대기','후속 배분 #'+t.id)}
     else if(a==='start'){await patch({status:'doing'});await post('system',`${p.name}팀 작업 시작`,t.id);await setStatus('작업 중',t.title)}
     else if(a==='split'){const asks=p.members.map(n=>[n,d('ask:'+n)]).filter(x=>x[1]);if(!asks.length){toast('한 명 이상에게 맡길 일을 적어 주세요.');btn.disabled=false;return}
       for(const [n,ask] of asks){await api('subtasks',{method:'POST',body:JSON.stringify({task_id:t.id,member:n,ask})});clr('ask:'+n)}await post('system','업무 분장: '+asks.map(x=>`${x[0]} ← ${x[1].slice(0,30)}`).join(' / '),t.id)}
@@ -660,7 +681,7 @@ async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id=
     else if(a==='close'){const r=+btn.dataset.r;await patch({status:'closed',rating:r});await post('decision',`대표 평가 ${RATE[r]} · 보관`,t.id)}
     else if(a==='del'){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='한 번 더 누르면 삭제';btn.disabled=false;return}await api(`tasks?id=eq.${t.id}`,{method:'DELETE'})}
     if(document.activeElement)document.activeElement.blur();pend=false;await load();
-    toast({assign:'팀에 배정했어요.',final:'대표님께 최종 보고했어요.',cback:'팀으로 되돌렸어요.',start:'작업을 시작했어요.',split:'업무를 나눠 줬어요.',subdone:'내 몫을 제출했어요.',note:'의견을 남겼어요.',submit:'부서장에게 올렸어요.',dup:'총괄에게 올렸어요.',dback:'팀으로 되돌렸어요.',report:'완료 보고를 올렸어요.',approve:'수락했어요. 팀이 실행합니다.',revise:'수정 요청을 총괄에게 보냈어요.',reject:'반려했어요.',close:'평가하고 보관했어요.',del:'삭제했어요.'}[a]||'완료')}
+    toast({follow:'후속 업무를 팀에 배분했어요.',assign:'팀에 배정했어요.',final:'대표님께 최종 보고했어요.',cback:'팀으로 되돌렸어요.',start:'작업을 시작했어요.',split:'업무를 나눠 줬어요.',subdone:'내 몫을 제출했어요.',note:'의견을 남겼어요.',submit:'부서장에게 올렸어요.',dup:'총괄에게 올렸어요.',dback:'팀으로 되돌렸어요.',report:'완료 보고를 올렸어요.',approve:'수락했어요. 팀이 실행합니다.',revise:'수정 요청을 총괄에게 보냈어요.',reject:'반려했어요.',close:'평가하고 보관했어요.',del:'삭제했어요.'}[a]||'완료')}
   catch(e){toast('안 됐어요: '+e.message);btn.disabled=false}}
 ['#inbox','#board','#archive'].forEach(s=>$(s).addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b)}));
 $('#org').addEventListener('click',e=>{const b=e.target.closest('[data-team]');if(!b)return;selTeam=selTeam===b.dataset.team?'':b.dataset.team;renderOrg();renderOrder();if(isMaster())$('#orderSec').scrollIntoView({behavior:'smooth'})});
@@ -695,6 +716,9 @@ $('#invChips').addEventListener('click',e=>{const b=e.target.closest('[data-iv]'
 $('#cpInv').addEventListener('click',()=>{renderInvite();copy($('#invite').textContent)});
 $('#cpMaster').addEventListener('click',async()=>{if(!cfg.m){toast('대표 키가 없는 기기예요.');return}const L=`${location.origin+location.pathname}#u=${encodeURIComponent(cfg.u)}&a=${encodeURIComponent(cfg.a)}&k=${encodeURIComponent(cfg.k)}&m=${encodeURIComponent(cfg.m)}&c=${encodeURIComponent(cfg.c||'')}`;
   $('#mLink').value=L;$('#mBox').classList.remove('hidden');const ok=await copy(L);if(ok)toast('대표 링크를 복사했어요. 내 휴대폰에서만 여세요.');$('#mLink').focus();$('#mLink').select()});
+$('#sqlAgain').addEventListener('click',()=>{if(!(cfg.m&&cfg.c)){toast('대표 키와 총괄 키가 모두 있는 대표 기기에서만 볼 수 있어요.');return}$('#sqlTxt').value=sqlText(cfg.k,cfg.m,cfg.c);$('#sqlBox').classList.remove('hidden')});
+$('#sqlCopy').addEventListener('click',async()=>{if(!await copy($('#sqlTxt').value)){$('#sqlTxt').focus();$('#sqlTxt').select()}});
+$('#sqlHide').addEventListener('click',()=>{$('#sqlTxt').value='';$('#sqlBox').classList.add('hidden')});
 $('#mSel').addEventListener('click',()=>{$('#mLink').focus();$('#mLink').select();$('#mLink').setSelectionRange(0,$('#mLink').value.length)});
 $('#mHide').addEventListener('click',()=>{$('#mLink').value='';$('#mBox').classList.add('hidden')});
 
