@@ -271,12 +271,12 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 <script>
 {
 /* ---------- 회사 기본값 ---------- */
-const AG=[['클로드','운영총괄'],['dot','상시 작동'],['제미나이','자료·구글'],['피클','전화·예약'],['키링','예매·적립'],['부이','일정·취향']];
+const AG=[['클로드','운영총괄'],['dot','상시 작동'],['피클','전화·예약'],['키링','예매·적립'],['부이','일정·취향']];
 const NAMES=AG.map(a=>a[0]);const COO='클로드';const PN=NAMES.filter(n=>n!==COO);const CEO='대표';
-const DDEF=[{id:'life',name:'생활지원부',head:'부이',sort:1},{id:'asset',name:'자산관리부',head:'dot',sort:2},{id:'plan',name:'기획개발부',head:'제미나이',sort:3}];
-const DEF=[['sched','일정·메일','life','dot',['dot','제미나이','부이']],['life','생활·예약','life','피클',['피클','키링','부이']],['health','건강·생활관리','life','키링',['키링','피클','부이']],
- ['invest','투자 정보','asset','제미나이',['제미나이','키링','dot']],['shop','쇼핑·가계','asset','키링',['키링','피클','부이']],
- ['research','조사·자료','plan','dot',['dot','부이','제미나이']],['content','콘텐츠·SNS','plan','부이',['부이','dot','제미나이']],['dev','개발·자동화','plan','dot',['dot','제미나이','키링']]].map(([id,name,dept,lead,members],i)=>({id,name,dept,lead,members,sort:i+1}));
+const DDEF=[{id:'life',name:'생활지원부',head:'부이',sort:1},{id:'asset',name:'자산관리부',head:'dot',sort:2},{id:'plan',name:'기획개발부',head:'키링',sort:3}];
+const DEF=[['sched','일정·메일','life','dot',['dot','부이','피클']],['life','생활·예약','life','피클',['피클','키링','부이']],['health','건강·생활관리','life','키링',['키링','피클','부이']],
+ ['invest','투자 정보','asset','키링',['키링','dot','부이']],['shop','쇼핑·가계','asset','키링',['키링','피클','부이']],
+ ['research','조사·자료','plan','dot',['dot','부이','키링']],['content','콘텐츠·SNS','plan','부이',['부이','dot','피클']],['dev','개발·자동화','plan','dot',['dot','키링','부이']]].map(([id,name,dept,lead,members],i)=>({id,name,dept,lead,members,sort:i+1}));
 const GUIDE={sched:'메일·일정은 요약과 초안까지. 답장 발송·일정 확정은 수락 후.',life:'전화할 땐 처음에 AI 비서라고 밝히기. 후보·가격·취소 규정 정리, 확정·결제는 수락 후.',health:'의료 판단은 하지 않기. 병원·운동 일정과 예약, 장보기까지만. 건강 정보는 최소한으로.',
  invest:'정보 정리만. 매수·매도 추천이나 주문은 하지 않기. 숫자마다 출처와 기준 시각.',shop:'가격엔 출처·시각. 결제·구독 변경은 수락 후. 카드번호는 어디에도 쓰지 않기.',
  research:'출처 링크와 시각 필수. 확실하지 않은 건 따로 표시.',content:'초안까지만. 게시는 수락 후. 남의 글·이미지 베끼지 않기.',dev:'코드·설정 변경은 수락 후 적용. 키·비밀번호를 코드나 글에 넣지 않기.'};
