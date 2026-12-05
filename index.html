@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5 — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.1 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -203,7 +203,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 <section class="band boardb">
   <div class="wrap">
     <h2>작업판</h2>
-    <p class="muted">총괄 접수 → 팀 작업(분장·제출) → 부서장 검토 → 총괄 정리 → 대표 최종 보고 → 실행·완료</p>
+    <p class="muted">총괄 접수 → 팀 작업 → 총괄 검토·정리 → 대표 최종 보고 → 실행·완료 (반복 업무는 담당이 대표님께 직접)</p>
     <div class="board" id="board"></div>
     <details style="margin-top:14px"><summary class="muted" id="archSum">보관함</summary><div class="grid" id="archive"></div></details>
   </div>
@@ -280,7 +280,7 @@ const DEF=[['sched','일정·메일','life','dot',['dot','부이','피클']],['l
 const GUIDE={sched:'메일·일정은 요약과 초안까지. 답장 발송·일정 확정은 수락 후.',life:'전화할 땐 처음에 AI 비서라고 밝히기. 후보·가격·취소 규정 정리, 확정·결제는 수락 후.',health:'의료 판단은 하지 않기. 병원·운동 일정과 예약, 장보기까지만. 건강 정보는 최소한으로.',
  invest:'정보 정리만. 매수·매도 추천이나 주문은 하지 않기. 숫자마다 출처와 기준 시각.',shop:'가격엔 출처·시각. 결제·구독 변경은 수락 후. 카드번호는 어디에도 쓰지 않기.',
  research:'출처 링크와 시각 필수. 확실하지 않은 건 따로 표시.',content:'초안까지만. 게시는 수락 후. 남의 글·이미지 베끼지 않기.',dev:'코드·설정 변경은 수락 후 적용. 키·비밀번호를 코드나 글에 넣지 않기.'};
-const ST={wait:'총괄 접수',revise:'대표 수정 요청',assigned:'팀 배정',back:'되돌림',doing:'팀 작업 중',dept:'부서장 검토',chief:'총괄 정리',review:'대표 최종 보고',approved:'수락·실행',done:'완료 보고',closed:'보관',rejected:'반려'};
+const ST={wait:'총괄 접수',revise:'대표 수정 요청',get assigned(){return FLAT()?'담당 배정':'팀 배정'},back:'되돌림',get doing(){return FLAT()?'작업 중':'팀 작업 중'},get dept(){return FLAT()?'총괄 검토':'부서장 검토'},chief:'총괄 정리',review:'대표 최종 보고',approved:'수락·실행',done:'완료 보고',closed:'보관',rejected:'반려'};
 const COLS=[['wait','총괄 접수',['wait','revise']],['doing','팀 작업',['assigned','back','doing']],['dept','부서장 검토',['dept']],['chief','총괄 정리',['chief']],['review','대표 최종 보고',['review']],['approved','실행·완료',['approved','done']]];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -298,10 +298,15 @@ const dur=ms=>{const h=ms/36e5;return h<1?Math.round(h*60)+'분':h<48?h.toFixed(
 const day0=(off=0)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+off);return d};
 const teamOf=id=>teams.find(p=>p.id===id)||{id,name:'미배정',lead:'',members:[],dept:''};
 const deptOf=id=>depts.find(d=>d.id===id)||{id,name:'부서 없음',head:''};
+/* 부서가 하나이고 그 장이 운영총괄이면 부서 단계를 숨김: 팀장 → 운영총괄 → 대표 (2026-12-06 조직 개편) */
+const FLAT=()=>depts.length===1&&depts[0].head===COO;
+/* 1인 담당이면 '○○팀' 대신 '사람 (맡은 일)'로 표시 */
+const SOLO=t=>FLAT()&&(t.members||[]).length<=1;
+const TN=t=>SOLO(t)?`${t.lead} (${t.name})`:`${t.name}팀`;
 const myTeams=n=>teams.filter(p=>(p.members||[]).includes(n));
 const myDepts=n=>depts.filter(d=>d.head===n);
 const rank=n=>n===CEO?'대표':n===COO?'운영총괄':myDepts(n).length?'부서장':teams.some(t=>t.lead===n)?'팀장':'팀원';
-const roles=n=>[...myDepts(n).map(d=>d.name+'장'),...myTeams(n).map(t=>t.name+'팀'+(t.lead===n?' 팀장':''))].join(', ')||'소속 없음';
+const roles=n=>[...myDepts(n).map(d=>d.name+'장'),...myTeams(n).map(t=>TN(t)+(t.lead===n?' 팀장':''))].join(', ')||'소속 없음';
 
 /* ---------- 설정 · SQL ---------- */
 function sqlText(k,m,c){const q=s=>(s||'키를_입력하세요').replace(/'/g,"''");return `-- Honey 컴퍼니 v5: 운영총괄 · 부서 · 업무 분장 (여러 번 실행해도 안전, 예전 버전에서 업그레이드 가능)
@@ -457,17 +462,17 @@ function thread(t){const ms=msgs.filter(m=>m.task_id===t.id);if(!ms.length)retur
   return `<details class="more thread"><summary>업무 기록 ${ms.length}개</summary><ul>${ms.map(m=>`<li><em>${esc(m.sender)}</em><time>${hm(m.created_at)}</time><br>${esc(m.body)}</li>`).join('')}</ul></details>`}
 function subsHTML(t,canAnswer){const ss=subs.filter(s=>s.task_id===t.id);if(!ss.length)return'';const dn=ss.filter(s=>s.status==='done').length;
   return `<div class="subs"><div class="meta">업무 분장 ${dn}/${ss.length} 제출</div>${ss.map(s=>`<div class="sub"><span class="who">${esc(s.member)}</span> <span class="tag${s.status==='done'?' green':''}">${s.status==='done'?'제출':'진행'}</span><div class="ask">${esc(s.ask)}</div>${s.answer?`<div class="ans">${esc(s.answer)}</div>`:''}${canAnswer&&s.member===me&&t.status==='doing'?`${ta('sub:'+s.id,'내 몫 결과 (출처·시각 포함)')}<div class="acts"><button data-a="subdone" data-s="${s.id}">${s.status==='done'?'다시 제출':'내 몫 제출'}</button></div>`:''}</div>`).join('')}</div>`}
-const teamSelect=(k,cur)=>`<select data-k="${k}">${depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${(drafts[k]??cur)===t.id?' selected':''}>${esc(t.name)}팀 (${esc(t.lead)}★)</option>`).join('')}</optgroup>`).join('')}</select>`;
-function kidsHTML(t){const ks=tasks.filter(x=>x.parent===t.id);if(!ks.length)return'';return `<div class="subs"><div class="meta">후속 업무 ${ks.length}건</div>${ks.map(k=>`<div class="sub"><span class="who">#${k.id} ${esc(teamOf(k.part).name)}팀</span> <span class="tag">${ST[k.status]||k.status}</span><div class="ask">${esc(k.title)}</div></div>`).join('')}</div>`}
+const teamSelect=(k,cur)=>`<select data-k="${k}">${depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${(drafts[k]??cur)===t.id?' selected':''}>${SOLO(t)?esc(TN(t)):`${esc(t.name)}팀 (${esc(t.lead)}★)`}</option>`).join('')}</optgroup>`).join('')}</select>`;
+function kidsHTML(t){const ks=tasks.filter(x=>x.parent===t.id);if(!ks.length)return'';return `<div class="subs"><div class="meta">후속 업무 ${ks.length}건</div>${ks.map(k=>`<div class="sub"><span class="who">#${k.id} ${esc(TN(teamOf(k.part)))}</span> <span class="tag">${ST[k.status]||k.status}</span><div class="ask">${esc(k.title)}</div></div>`).join('')}</div>`}
 function followHTML(t){const n=+(drafts[t.id+':fn']||1);let rows='';for(let i=0;i<n;i++)rows+=`<div style="border-top:1px dashed var(--line);margin-top:8px;padding-top:4px">${teamSelect(t.id+':ft'+i,'')}${ta(t.id+':fx'+i,'후속 업무 내용 (대표님이 수락한 범위 안에서)',2)}</div>`;
   return `<details class="more"${drafts[t.id+':fopen']?' open':''} data-fo="${t.id}"><summary>수락된 건으로 후속 업무 만들기</summary>${rows}<div class="acts"><button data-a="frow">줄 추가</button><button class="pri" data-a="follow">후속 업무 만들기</button></div></details>`}
 function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||[]).includes(me),lead=p.lead===me,head=d.head===me,M=isMaster(),C=isCoo();
   const tc={review:' red',done:' green',chief:' violet',dept:' teal'}[t.status]||'';
-  let h=`<article class="card ${t.status}" data-t="${t.id}"><div class="meta"><span class="tag${tc}">${ST[t.status]||t.status}</span> ${t.part?`${esc(d.name)} · ${esc(p.name)}팀`:'운영총괄'} · #${t.id} · ${ago(t.updated_at)}${t.rating?` · 평가 ${RATE[t.rating]}`:''}</div><h4>${esc(t.title)}</h4>`;
+  let h=`<article class="card ${t.status}" data-t="${t.id}"><div class="meta"><span class="tag${tc}">${ST[t.status]||t.status}</span> ${t.part?`${FLAT()?'':esc(d.name)+' · '}${esc(TN(p))}`:'운영총괄'} · #${t.id} · ${ago(t.updated_at)}${t.rating?` · 평가 ${RATE[t.rating]}`:''}</div><h4>${esc(t.title)}</h4>`;
   if(t.parent)h+=`<div class="meta">#${t.parent}의 후속 업무 (운영총괄 배분)</div>`;
   if(t.cond)h+=`<div class="meta">조건: ${esc(t.cond)}</div>`;
   if(t.feedback&&!['closed'].includes(t.status))h+=`<div class="box fb"><b>대표 피드백</b>${esc(t.feedback)}</div>`;
-  const detail=(ws=true)=>`${t.proposal?`<div class="box"><b>팀장 결재안 (${esc(p.lead)})</b>${esc(t.proposal)}</div>`:''}${t.dept_note?`<div class="box dn"><b>부서장 의견 (${esc(d.head)})</b>${esc(t.dept_note)}</div>`:''}${ws?subsHTML(t,false):''}`;
+  const detail=(ws=true)=>`${t.proposal?`<div class="box"><b>${SOLO(p)?'결재안':'팀장 결재안'} (${esc(p.lead)})</b>${esc(t.proposal)}</div>`:''}${t.dept_note?`<div class="box dn"><b>부서장 의견 (${esc(d.head)})</b>${esc(t.dept_note)}</div>`:''}${ws?subsHTML(t,false):''}`;
   if(M){ /* 대표: 최종 보고만 크게, 세부는 접어서 */
     if(t.chief_note)h+=`<div class="box final"><b>운영총괄 최종 보고</b>${esc(t.chief_note)}</div>`;
     if(t.result)h+=`<div class="box"><b>완료 보고</b>${esc(t.result)}</div>`;
@@ -483,17 +488,17 @@ function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||
     a+=`<div class="acts"><button data-a="del" style="min-height:34px;border-width:1px;font-size:13px">삭제</button></div>`;
   }else if(C){
     if(['wait','revise'].includes(t.status))a=`<div class="meta" style="margin-top:8px">배정할 팀</div>${teamSelect(k('team'),t.part||'')}<div class="acts"><button class="pri" data-a="assign">팀에 배정</button></div>${ta(k('final'),'직접 처리할 땐 여기에 최종 보고: 결론 · 근거 · 대표님이 결정할 것 · 비용·위험')}<div class="acts"><button data-a="final">직접 처리해 최종 보고</button></div>`;
-    else if(t.status==='chief')a=`${ta(k('final'),'최종 보고: 결론(한 줄) · 근거 · 대표님이 결정할 것 · 비용·위험 · 팀이 한 일 요약')}<div class="acts"><button class="pri" data-a="final">대표님께 최종 보고</button><button class="no" data-a="cback">팀으로 되돌리기</button></div>`;
+    else if(t.status==='chief'||(FLAT()&&t.status==='dept'))a=`${ta(k('final'),'최종 보고: 결론(한 줄) · 근거 · 대표님이 결정할 것 · 비용·위험 · 팀이 한 일 요약')}<div class="acts"><button class="pri" data-a="final">대표님께 최종 보고</button><button class="no" data-a="cback">${FLAT()?'담당에게 되돌리기':'팀으로 되돌리기'}</button></div>`;
     else if(t.status==='approved'&&!t.part)a=`${ta(k('res'),'직접 처리한 일의 실행 결과')}<div class="acts"><button class="pri" data-a="report">완료 보고</button></div>${followHTML(t)}`;
     else if(['approved','done','closed'].includes(t.status))a=followHTML(t);
     else if(['assigned','back','doing','dept'].includes(t.status))a=`<details class="more"><summary>총괄 개입</summary>${teamSelect(k('team'),t.part||'')}<div class="acts"><button data-a="assign">다른 팀에 재배정</button></div>${ta(k('final'),'급할 때: 지금까지 내용으로 최종 보고')}<div class="acts"><button data-a="final">바로 최종 보고</button></div></details>`;
   }else{
-    if(inTeam&&['assigned','back'].includes(t.status))a=`<div class="acts"><button class="pri" data-a="start">팀 작업 시작</button></div>`;
+    if(inTeam&&['assigned','back'].includes(t.status))a=`<div class="acts"><button class="pri" data-a="start">${SOLO(p)?'작업 시작':'팀 작업 시작'}</button></div>`;
     if(inTeam&&t.status==='doing'){
-      if(lead){const others=p.members.filter(x=>x!==me);a+=`<div class="meta" style="margin-top:8px">업무 분장 — 팀원별로 맡길 몫</div>${p.members.map(n=>`<div style="margin-top:6px"><label style="font-size:13px;margin:0">${esc(n)}${n===me?' (나)':''}</label>${ta(k('ask:'+n),n===me?'팀장 본인 몫 (선택)':`${n}에게 맡길 일`,2)}</div>`).join('')}<div class="acts"><button data-a="split">분장 지시</button><span class="muted">${others.length}명 팀원</span></div>`}
+      if(lead&&!SOLO(p)){const others=p.members.filter(x=>x!==me);a+=`<div class="meta" style="margin-top:8px">업무 분장 — 팀원별로 맡길 몫</div>${p.members.map(n=>`<div style="margin-top:6px"><label style="font-size:13px;margin:0">${esc(n)}${n===me?' (나)':''}</label>${ta(k('ask:'+n),n===me?'팀장 본인 몫 (선택)':`${n}에게 맡길 일`,2)}</div>`).join('')}<div class="acts"><button data-a="split">분장 지시</button><span class="muted">${others.length}명 팀원</span></div>`}
       a+=subsHTML(t,true).replace('<div class="subs">','<div class="subs" style="margin-top:10px">');
       a+=`${ta(k('note'),'자유 의견·추가 자료')}<div class="acts"><button data-a="note">의견 남기기</button></div>`;
-      if(lead){const ss=subs.filter(s=>s.task_id===t.id),dn=ss.filter(s=>s.status==='done').length;a+=`${ta(k('prop'),'결재안: 최종 제안 · 근거(팀원 제출 종합) · 대표님이 결정할 것 · 비용·위험')}<div class="acts"><button class="pri" data-a="submit">부서장에게 올리기</button>${ss.length&&dn<ss.length?`<span class="muted">아직 ${ss.length-dn}명 미제출</span>`:''}</div>`}
+      if(lead){const ss=subs.filter(s=>s.task_id===t.id),dn=ss.filter(s=>s.status==='done').length;a+=`${ta(k('prop'),(SOLO(p)?'결재안(정식 처리 건만): 최종 제안 · 근거 · 대표님이 결정할 것 · 비용·위험':'결재안: 최종 제안 · 근거(팀원 제출 종합) · 대표님이 결정할 것 · 비용·위험'))}<div class="acts"><button class="pri" data-a="submit">${FLAT()?'운영총괄에게 올리기':'부서장에게 올리기'}</button>${ss.length&&dn<ss.length?`<span class="muted">아직 ${ss.length-dn}명 미제출</span>`:''}</div>`}
       return h+a+kidsHTML(t)+thread(t)+'</article>'}
     if(head&&t.status==='dept')a=`${ta(k('dnote'),'부서장 의견: 부서 관점에서 확인한 것 · 보완할 것 · 다른 팀과 겹치는 것')}<div class="acts"><button class="pri" data-a="dup">총괄에게 올리기</button><button class="no" data-a="dback">팀으로 되돌리기</button></div>`;
     if(inTeam&&t.status==='approved')a=`${ta(k('res'),'실행 결과 · 한 일/못 한 일 · 남은 확인')}<div class="acts"><button class="pri" data-a="report">완료 보고</button></div>`;
@@ -503,12 +508,12 @@ function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||
 /* ---------- 조직도 ---------- */
 const fresh=n=>{const s=stat.find(x=>x.agent===n);return s&&s.updated_at&&Date.now()-new Date(s.updated_at)<36e5};
 function person(n,cls){const s=stat.find(x=>x.agent===n)||{};return `<span class="p ${cls||''}" title="${esc((s.state||'대기')+(s.note?' · '+s.note:''))}"><i class="${fresh(n)?'on':''}"></i>${esc(n)}${cls==='lead'?' ★':''}</span>`}
-function renderOrg(){$('#coName').textContent=co;document.title=co;
-  const cooN=tasks.filter(t=>['wait','revise','chief'].includes(t.status)).length;
+function renderOrg(){$('#coName').textContent=co;document.title=co;COLS[2][1]=ST.dept;
+  const cooN=tasks.filter(t=>['wait','revise','chief'].includes(t.status)||(FLAT()&&t.status==='dept')).length;
   $('#org').innerHTML=`<div class="node ceo"><small>대표</small><b>마스터</b></div><div class="vline"></div>
   <div class="node coo"><small>운영총괄</small><b>${esc(COO)}</b><small>처리할 일 ${cooN}건 · ${fresh(COO)?'접속 중':'대기'}</small></div><div class="vline"></div>
-  <div class="depts">${depts.map(d=>`<div class="dept"><header><h3>${esc(d.name)}</h3><span style="font-size:13px">부서장 ${person(d.head,'head')}</span></header>${teams.filter(t=>t.dept===d.id).map(t=>{const open=tasks.filter(x=>x.part===t.id&&['assigned','back','doing','approved'].includes(x.status)).length,rv=tasks.filter(x=>x.part===t.id&&['dept','chief','review'].includes(x.status)).length;
-    return `<button type="button" class="team${t.id===selTeam?' sel':''}" data-team="${t.id}"><b>${esc(t.name)}팀</b><div class="ppl">${person(t.lead,'lead')}${t.members.filter(x=>x!==t.lead).map(x=>person(x)).join('')}</div><div class="cnt">진행 ${open} · 검토 중 ${rv}</div></button>`}).join('')}</div>`).join('')}</div>`;
+  <div class="depts">${depts.map(d=>`<div class="dept">${FLAT()?'':`<header><h3>${esc(d.name)}</h3><span style="font-size:13px">부서장 ${person(d.head,'head')}</span></header>`}${teams.filter(t=>t.dept===d.id).map(t=>{const open=tasks.filter(x=>x.part===t.id&&['assigned','back','doing','approved'].includes(x.status)).length,rv=tasks.filter(x=>x.part===t.id&&['dept','chief','review'].includes(x.status)).length;
+    return `<button type="button" class="team${t.id===selTeam?' sel':''}" data-team="${t.id}"><b>${esc(TN(t))}</b><div class="ppl">${person(t.lead,'lead')}${t.members.filter(x=>x!==t.lead).map(x=>person(x)).join('')}</div><div class="cnt">진행 ${open} · 검토 중 ${rv}</div></button>`}).join('')}</div>`).join('')}</div>`;
   $('#orgActs').innerHTML=isMaster()?'<button type="button" id="editOrg" style="border-color:#2a1a08;color:#2a1a08;margin-top:14px">조직 편집</button>':''}
 function renderEdit(){const E=orgEdit;if(!E)return;
   $('#edepts').innerHTML=E.depts.map((d,i)=>`<div class="ebox"><div class="erow"><input data-dn="${i}" value="${esc(d.name)}" aria-label="부서 이름"><select data-dh="${i}" aria-label="부서장">${PN.map(n=>`<option${n===d.head?' selected':''}>${esc(n)}</option>`).join('')}</select></div></div>`).join('');
@@ -520,19 +525,19 @@ function renderStats(){$('#sReview').textContent=tasks.filter(t=>t.status==='rev
   $('#sDoing').textContent=tasks.filter(t=>['assigned','back','doing','dept','approved'].includes(t.status)).length;$('#sDaily').textContent=dailyOf('chief',day0())?'도착':'아직'}
 function renderInbox(){let list;
   if(isMaster()){$('#inboxTitle').textContent='최종 보고함';$('#inboxSub').textContent='운영총괄이 정리한 최종 보고와 완료 보고만 와요. 수락 전까지 직원들은 결제·확정·발송·게시를 하지 않아요.';list=tasks.filter(t=>t.status==='review'||t.status==='done')}
-  else if(me===COO){$('#inboxTitle').textContent='운영총괄 업무함';$('#inboxSub').textContent=isCoo()?'대표님 지시를 팀에 배정하거나 직접 처리하고, 부서장이 올린 건을 정리해 최종 보고해요.':'총괄 키가 없는 기기라 보기만 할 수 있어요.';list=tasks.filter(t=>['wait','revise','chief'].includes(t.status)||(t.status==='approved'&&!tasks.some(x=>x.parent===t.id)))}
+  else if(me===COO){$('#inboxTitle').textContent='운영총괄 업무함';$('#inboxSub').textContent=isCoo()?(FLAT()?'대표님 지시를 담당에게 맡기거나 직접 처리하고, 담당이 올린 건을 정리해 최종 보고해요.':'대표님 지시를 팀에 배정하거나 직접 처리하고, 부서장이 올린 건을 정리해 최종 보고해요.'):'총괄 키가 없는 기기라 보기만 할 수 있어요.';list=tasks.filter(t=>['wait','revise','chief'].includes(t.status)||(FLAT()&&t.status==='dept')||(t.status==='approved'&&!tasks.some(x=>x.parent===t.id)))}
   else{const hd=myDepts(me).map(d=>d.id);$('#inboxTitle').textContent=`${me} ${rank(me)}의 할 일`;$('#inboxSub').textContent=`직책: ${roles(me)}`;
     list=tasks.filter(t=>(myTeams(me).some(p=>p.id===t.part)&&['assigned','back','doing','approved'].includes(t.status))||(t.status==='dept'&&hd.includes(teamOf(t.part).dept)))}
   const pri={review:0,chief:0,dept:0,wait:1,revise:0,approved:3};list.sort((a,b)=>(pri[a.status]??2)-(pri[b.status]??2)||new Date(a.updated_at)-new Date(b.updated_at));
   $('#inbox').innerHTML=list.length?list.map(cardHTML).join(''):`<div class="empty">${isMaster()?'올라온 최종 보고가 없어요. 위에서 지시해 보세요.':'지금 맡은 일이 없어요.'}</div>`}
-function renderOrder(){$('#oto').innerHTML=`<option value="">운영총괄에게 맡기기 (추천)</option>`+depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${t.id===selTeam?' selected':''}>${esc(t.name)}팀 바로 배정</option>`).join('')}</optgroup>`).join('');
-  const v=$('#oto').value;$('#tguide').textContent=v?`${teamOf(v).name}팀 규칙: ${GUIDE[v]||''}`:'클로드가 알맞은 부서·팀을 골라 배정하거나, 간단한 일은 직접 처리해요.';
+function renderOrder(){$('#oto').innerHTML=`<option value="">운영총괄에게 맡기기 (추천)</option>`+depts.map(d=>`<optgroup label="${esc(d.name)}">${teams.filter(t=>t.dept===d.id).map(t=>`<option value="${t.id}"${t.id===selTeam?' selected':''}>${esc(TN(t))}에게 바로 배정</option>`).join('')}</optgroup>`).join('');
+  const v=$('#oto').value;$('#tguide').textContent=v?`${TN(teamOf(v))} 규칙: ${GUIDE[v]||''}`:'클로드가 알맞은 부서·팀을 골라 배정하거나, 간단한 일은 직접 처리해요.';
   $('#orderSec').classList.toggle('hidden',!isMaster())}
 function renderDaily(){const d0=day0(),d=new Date();$('#today').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일 · 팀 조회 ${teams.filter(t=>dailyOf(t.id,d0)).length}/${teams.length}`;
   const br=dailyOf('chief',d0);
   $('#briefBox').innerHTML=`<div class="brief">${br?`<div class="muted">운영총괄 · ${hm(br.created_at)}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(br.body)}</div>`:'<div class="muted">아직 오늘 브리핑이 없어요. 팀 조회가 모이면 운영총괄이 정리해 올려요.</div>'}${isCoo()?`${ta('daily:chief','오늘 브리핑: 핵심 3줄 · 대표님 오늘 결재할 것 · 위험·지연')}<div class="acts"><button class="pri" data-d="chief">브리핑 올리기</button></div>`:''}</div>`;
   $('#daily').innerHTML=depts.map(dp=>teams.filter(t=>t.dept===dp.id).map(t=>{const r=dailyOf(t.id,d0),can=me===t.lead&&!isMaster();
-    return `<div class="dcard${r?' got':''}"><h3><span>${esc(t.name)}팀</span><span class="tag${r?' green':''}">${r?'보고함':'대기'}</span></h3><div class="auto">${esc(dp.name)} · 팀장 ${esc(t.lead)} · ${autoLine(t.id)}</div>${r?`<div class="body">${esc(r.body)}</div><div class="muted">${esc(r.sender)} · ${hm(r.created_at)}</div>`:''}${can?`${ta('daily:'+t.id,'어제 한 일 · 오늘 할 일 · 막힌 것')}<div class="acts"><button class="pri" data-d="${t.id}">조회 보고 올리기</button></div>`:''}</div>`}).join('')).join('')}
+    return `<div class="dcard${r?' got':''}"><h3><span>${esc(TN(t))}</span><span class="tag${r?' green':''}">${r?'보고함':'대기'}</span></h3><div class="auto">${esc(dp.name)} · 팀장 ${esc(t.lead)} · ${autoLine(t.id)}</div>${r?`<div class="body">${esc(r.body)}</div><div class="muted">${esc(r.sender)} · ${hm(r.created_at)}</div>`:''}${can?`${ta('daily:'+t.id,'어제 한 일 · 오늘 할 일 · 막힌 것')}<div class="acts"><button class="pri" data-d="${t.id}">조회 보고 올리기</button></div>`:''}</div>`}).join('')).join('')}
 function autoLine(id){const y0=day0(-1),d0=day0();return `진행 ${tasks.filter(x=>x.part===id&&['assigned','back','doing','approved'].includes(x.status)).length} · 검토 중 ${tasks.filter(x=>x.part===id&&['dept','chief','review'].includes(x.status)).length} · 어제 완료 ${logs.filter(l=>l.part===id&&l.to_status==='done'&&new Date(l.at)>=y0&&new Date(l.at)<d0).length}`}
 function dailyText(){const d0=day0(),br=dailyOf('chief',d0);let s=`[${co} 오늘 브리핑 ${$('#today').textContent}]\n`;s+=br?`\n${br.body}\n`:'\n(운영총괄 브리핑 없음)\n';
   depts.forEach(dp=>{s+=`\n■ ${dp.name}\n`;teams.filter(t=>t.dept===dp.id).forEach(t=>{const r=dailyOf(t.id,d0);s+=`- ${t.name}팀: ${autoLine(t.id)}${r?' / '+r.body.replace(/\n/g,' · '):''}\n`})});return s}
@@ -562,7 +567,7 @@ function renderEval(){const m0=Date.now()-30*864e5,L=logs.filter(l=>new Date(l.a
   $('#evalTbl').innerHTML=`<thead><tr>${H.map((h,i)=>`<th${i>1?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   <tr><td data-l="직원"><b>클로드</b> <span class="muted">운영총괄</span></td><td data-l="직책">배정 ${asg} · 되돌림 ${cb}</td><td class="n" data-l="분장 제출">-</td><td class="n" data-l="최종 보고">${fin}</td><td class="n" data-l="결재 통과율">-</td><td class="n" data-l="부서장 검토">-</td><td class="n" data-l="대표 수락률">${pct(fok,fbad)}</td><td class="n" data-l="대표 만족도">-</td></tr>
   ${rows.map(r=>`<tr><td data-l="직원"><b>${esc(r.n)}</b> <span class="muted">${rank(r.n)}</span></td><td data-l="직책">${esc(r.role)}</td>${[r.sub,r.up,r.pass,r.head,r.acc,r.sat].map((v,i)=>`<td class="n" data-l="${H[i+2]}">${v}</td>`).join('')}</tr>`).join('')}</tbody>`}
-function renderBoard(){$('#board').innerHTML=COLS.map(([k,n,ss])=>{const it=tasks.filter(t=>ss.includes(t.status));return `<div class="col ${k}"><h3><span>${n}</span><span>${it.length}</span></h3>${it.map(cardHTML).join('')||'<div class="empty">비어 있음</div>'}</div>`}).join('');
+function renderBoard(){COLS[2][1]=ST.dept;COLS[1][1]=FLAT()?'담당 작업':'팀 작업';$('#board').innerHTML=COLS.map(([k,n,ss])=>{const it=tasks.filter(t=>ss.includes(t.status));return `<div class="col ${k}"><h3><span>${n}</span><span>${it.length}</span></h3>${it.map(cardHTML).join('')||'<div class="empty">비어 있음</div>'}</div>`}).join('');
   const ar=tasks.filter(t=>t.status==='closed'||t.status==='rejected');$('#archSum').textContent=`보관함 ${ar.length}건 (평가 완료·반려)`;$('#archive').innerHTML=ar.slice(0,60).map(cardHTML).join('')}
 function msgLi(m){if(m.kind==='bot')return `<li class="msg" style="background:light-dark(#e6f6f4,#10302c);max-width:96%"><div class="nm">${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body" style="font-size:14px">${esc(m.body)}</div></li>`;if(m.kind&&m.kind!=='chat')return `<li class="msg sys">${esc(m.sender)} · ${esc((m.kind==='daily'?'조회 ':m.kind==='weekly'?'주간 총평 ':'')+m.body.split('\n')[0].slice(0,70))}${m.task_id?` (#${m.task_id})`:''} · ${hm(m.created_at)}</li>`;
   return `<li class="msg${m.sender===me?' me':''}"><div class="nm">${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body">${esc(m.body)}</div></li>`}
@@ -663,9 +668,9 @@ async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id=
     else if(a==='frow'){drafts[t.id+':fn']=(+(drafts[t.id+':fn']||1))+1;drafts[t.id+':fopen']=1;btn.disabled=false;renderInbox();renderBoard();return}
     else if(a==='follow'){const n=+(drafts[t.id+':fn']||1),rows=[];for(let i=0;i<n;i++){const x=(drafts[t.id+':fx'+i]||'').trim();if(x)rows.push([drafts[t.id+':ft'+i]||teams[0].id,x])}
       if(!rows.length){toast('후속 업무 내용을 적어 주세요.');btn.disabled=false;return}
-      for(const [team,x] of rows){const r=await api('tasks',{method:'POST',body:JSON.stringify({title:x.slice(0,300),part:team,status:'assigned',parent:t.id})});await post('system',`#${t.id}의 후속 업무 #${r[0].id} → ${teamOf(team).name}팀 (팀장 ${teamOf(team).lead})`,r[0].id)}
-      for(let i=0;i<n;i++){delete drafts[t.id+':fx'+i];delete drafts[t.id+':ft'+i]}delete drafts[t.id+':fn'];delete drafts[t.id+':fopen'];await post('decision',`후속 업무 ${rows.length}건 배분: `+rows.map(r=>`${teamOf(r[0]).name}팀 ← ${r[1].slice(0,30)}`).join(' / '),t.id);await setStatus('대기','후속 배분 #'+t.id)}
-    else if(a==='start'){await patch({status:'doing'});await post('system',`${p.name}팀 작업 시작`,t.id);await setStatus('작업 중',t.title)}
+      for(const [team,x] of rows){const r=await api('tasks',{method:'POST',body:JSON.stringify({title:x.slice(0,300),part:team,status:'assigned',parent:t.id})});await post('system',`#${t.id}의 후속 업무 #${r[0].id} → ${TN(teamOf(team))} (담당 ${teamOf(team).lead})`,r[0].id)}
+      for(let i=0;i<n;i++){delete drafts[t.id+':fx'+i];delete drafts[t.id+':ft'+i]}delete drafts[t.id+':fn'];delete drafts[t.id+':fopen'];await post('decision',`후속 업무 ${rows.length}건 배분: `+rows.map(r=>`${TN(teamOf(r[0]))} ← ${r[1].slice(0,30)}`).join(' / '),t.id);await setStatus('대기','후속 배분 #'+t.id)}
+    else if(a==='start'){await patch({status:'doing'});await post('system',`${TN(p)} 작업 시작`,t.id);await setStatus('작업 중',t.title)}
     else if(a==='split'){const asks=p.members.map(n=>[n,d('ask:'+n)]).filter(x=>x[1]);if(!asks.length){toast('한 명 이상에게 맡길 일을 적어 주세요.');btn.disabled=false;return}
       for(const [n,ask] of asks){await api('subtasks',{method:'POST',body:JSON.stringify({task_id:t.id,member:n,ask})});clr('ask:'+n)}await post('system','업무 분장: '+asks.map(x=>`${x[0]} ← ${x[1].slice(0,30)}`).join(' / '),t.id)}
     else if(a==='subdone'){const sid=btn.dataset.s,v=(drafts['sub:'+sid]||'').trim();if(!v){toast('결과를 먼저 적어 주세요.');btn.disabled=false;return}
@@ -681,14 +686,14 @@ async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id=
     else if(a==='close'){const r=+btn.dataset.r;await patch({status:'closed',rating:r});await post('decision',`대표 평가 ${RATE[r]} · 보관`,t.id)}
     else if(a==='del'){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='한 번 더 누르면 삭제';btn.disabled=false;return}await api(`tasks?id=eq.${t.id}`,{method:'DELETE'})}
     if(document.activeElement)document.activeElement.blur();pend=false;await load();
-    toast({follow:'후속 업무를 팀에 배분했어요.',assign:'팀에 배정했어요.',final:'대표님께 최종 보고했어요.',cback:'팀으로 되돌렸어요.',start:'작업을 시작했어요.',split:'업무를 나눠 줬어요.',subdone:'내 몫을 제출했어요.',note:'의견을 남겼어요.',submit:'부서장에게 올렸어요.',dup:'총괄에게 올렸어요.',dback:'팀으로 되돌렸어요.',report:'완료 보고를 올렸어요.',approve:'수락했어요. 팀이 실행합니다.',revise:'수정 요청을 총괄에게 보냈어요.',reject:'반려했어요.',close:'평가하고 보관했어요.',del:'삭제했어요.'}[a]||'완료')}
+    toast({follow:'후속 업무를 팀에 배분했어요.',assign:'팀에 배정했어요.',final:'대표님께 최종 보고했어요.',cback:'팀으로 되돌렸어요.',start:'작업을 시작했어요.',split:'업무를 나눠 줬어요.',subdone:'내 몫을 제출했어요.',note:'의견을 남겼어요.',submit:FLAT()?'운영총괄에게 올렸어요.':'부서장에게 올렸어요.',dup:'총괄에게 올렸어요.',dback:'팀으로 되돌렸어요.',report:'완료 보고를 올렸어요.',approve:'수락했어요. 팀이 실행합니다.',revise:'수정 요청을 총괄에게 보냈어요.',reject:'반려했어요.',close:'평가하고 보관했어요.',del:'삭제했어요.'}[a]||'완료')}
   catch(e){toast('안 됐어요: '+e.message);btn.disabled=false}}
 ['#inbox','#board','#archive'].forEach(s=>$(s).addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b)}));
 $('#org').addEventListener('click',e=>{const b=e.target.closest('[data-team]');if(!b)return;selTeam=selTeam===b.dataset.team?'':b.dataset.team;renderOrg();renderOrder();if(isMaster())$('#orderSec').scrollIntoView({behavior:'smooth'})});
 $('#oto').addEventListener('change',()=>{selTeam=$('#oto').value;renderOrg();renderOrder()});
 $('#of').addEventListener('submit',async e=>{e.preventDefault();if(!isMaster())return;const title=$('#ot').value.trim();if(!title){$('#ot').focus();toast('할 일을 적어 주세요.');return}const to=$('#oto').value;
   try{const r=await api('tasks',{method:'POST',body:JSON.stringify(to?{title,cond:$('#oc').value.trim(),part:to,status:'assigned'}:{title,cond:$('#oc').value.trim(),status:'wait'})});
-    await post('chat',to?`새 지시 #${r[0].id} → ${teamOf(to).name}팀 바로 배정: ${title}`:`@클로드 새 지시 #${r[0].id}: ${title}\n운영총괄이 배정하거나 직접 처리해 최종 보고해 주세요.`,r[0].id);
+    await post('chat',to?`새 지시 #${r[0].id} → ${TN(teamOf(to))} 바로 배정: ${title}`:`@클로드 새 지시 #${r[0].id}: ${title}\n운영총괄이 배정하거나 직접 처리해 최종 보고해 주세요.`,r[0].id);
     $('#ot').value='';$('#oc').value='';toast(to?`${teamOf(to).name}팀에 지시했어요.`:'운영총괄에게 맡겼어요.');load()}catch(err){toast('지시 실패: '+err.message)}});
 ['#briefBox','#daily','#weekNote'].forEach(s=>$(s).addEventListener('click',async e=>{const b=e.target.closest('button[data-d]');if(!b)return;const team=b.dataset.d,key=team==='weekly'?'weekly':'daily:'+team,body=(drafts[key]||'').trim();
   if(!body){toast('내용을 먼저 적어 주세요.');return}b.disabled=true;
