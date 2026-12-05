@@ -624,7 +624,7 @@ async function load(){if(busy||!cfg)return;busy=true;
     msgs=m.reverse();tasks=t;subs=sb;stat=s;teams=p.length?p:DEF;depts=dp.length?dp:DDEF;logs=l;if(c[0])co=c[0].name;
     const nid=msgs.length?msgs[msgs.length-1].id:0;if(lastId&&nid>lastId&&document.hidden){const n=msgs.filter(x=>x.id>lastId&&x.sender!==me).length;if(n)document.title=`(${n}) ${co}`}lastId=nid;
     if(typing()){pend=true;renderOrg();renderStats();renderChat();renderEval()}else{pend=false;renderAll()}
-    $('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`}
+    if(!dp.length){$('#sync').textContent='⚠ DB가 비어 있어요: 키가 SQL과 다르거나 SQL이 끝까지 안 돌았어요';$('#sync').style.cssText='background:#d23b24;color:#fff'}else{$('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`;$('#sync').style.cssText=''}}
   catch(e){$('#sync').textContent='연결 문제: '+e.message.slice(0,60)}busy=false}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!typing()){pend=false;renderAll()}},50));
 window.addEventListener('focus',()=>document.title=co);
