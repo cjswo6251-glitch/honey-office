@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5.5 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.6 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -192,6 +192,13 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 </section>
 <!-- 🐝 사무실 (v5.3) -->
 <style>
+.zone{margin:16px 2px 0;font-weight:700;font-size:15px;color:var(--soft)}
+#office{grid-template-columns:repeat(3,minmax(0,1fr))}
+#officeAdv{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}
+@media(max-width:760px){#office,#officeAdv{grid-template-columns:1fr}}
+.office.adv .desk{min-height:0;opacity:.88;padding:10px}.office.adv .desk svg{width:110px;height:80px}.office.adv .bubble{min-height:0;-webkit-line-clamp:2}
+.desk.lead{border:3px solid var(--honey);box-shadow:0 6px 18px #e0a80033}
+.desk .tag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--honey);color:#2a1a08;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .office{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;margin-top:16px}
 .ofloor{background:repeating-linear-gradient(45deg,light-dark(#fbf1d6,#2a1f12) 0 18px,light-dark(#f6e7bf,#241a0f) 18px 36px);border-radius:20px;padding:clamp(12px,2vw,22px);border:2px solid var(--line)}
 .ceodesk{display:flex;align-items:center;gap:14px;background:#2a1a08;color:#fde7a8;border-radius:16px;padding:12px 16px;margin-bottom:4px}
@@ -226,7 +233,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
   <div class="wrap">
     <div class="headrow" style="align-items:baseline"><h2>🐝 사무실</h2><span class="muted" id="ofNow"></span></div>
     <p class="muted">회사 기록으로 움직여요. 30분 안에 글을 올린 직원은 일하는 중, 6시간 넘게 조용하면 조는 중이에요. 평가는 최근 7일 기록으로 자동 계산해요(직원을 누르면 근거와 매뉴얼).</p>
-    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="office" id="office"></div></div>
+    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="zone">🐝 운영팀 · 늘 켜져 있어요</div><div class="office" id="office"></div><div class="zone">☕ 자문석 · 필요할 때만 불러요</div><div class="office adv" id="officeAdv"></div></div>
   </div>
 </section>
 <div class="mdl" id="mdl" role="dialog" aria-modal="true"><div id="mdlBody"></div></div>
@@ -325,9 +332,10 @@ const DDEF=[{id:'life',name:'생활지원부',head:'부이',sort:1},{id:'asset',
 const DEF=[['sched','일정·메일','life','dot',['dot','부이','피클']],['life','생활·예약','life','피클',['피클','키링','부이']],['health','건강·생활관리','life','키링',['키링','피클','부이']],
  ['invest','투자 정보','asset','키링',['키링','dot','부이']],['shop','쇼핑·가계','asset','키링',['키링','피클','부이']],
  ['research','조사·자료','plan','dot',['dot','부이','키링']],['content','콘텐츠·SNS','plan','부이',['부이','dot','피클']],['dev','개발·자동화','plan','dot',['dot','키링','부이']]].map(([id,name,dept,lead,members],i)=>({id,name,dept,lead,members,sort:i+1}));
-const GUIDE={sched:'메일·일정은 요약과 초안까지. 답장 발송·일정 확정은 수락 후.',life:'전화할 땐 처음에 AI 비서라고 밝히기. 후보·가격·취소 규정 정리, 확정·결제는 수락 후.',health:'의료 판단은 하지 않기. 병원·운동 일정과 예약, 장보기까지만. 건강 정보는 최소한으로.',
+const GUIDE0={sched:'메일·일정은 요약과 초안까지. 답장 발송·일정 확정은 수락 후.',life:'전화할 땐 처음에 AI 비서라고 밝히기. 후보·가격·취소 규정 정리, 확정·결제는 수락 후.',health:'의료 판단은 하지 않기. 병원·운동 일정과 예약, 장보기까지만. 건강 정보는 최소한으로.',
  invest:'정보 정리만. 매수·매도 추천이나 주문은 하지 않기. 숫자마다 출처와 기준 시각.',shop:'가격엔 출처·시각. 결제·구독 변경은 수락 후. 카드번호는 어디에도 쓰지 않기.',
  research:'출처 링크와 시각 필수. 확실하지 않은 건 따로 표시.',content:'초안까지만. 게시는 수락 후. 남의 글·이미지 베끼지 않기.',dev:'코드·설정 변경은 수락 후 적용. 키·비밀번호를 코드나 글에 넣지 않기.'};
+const GUIDE=Object.assign({},GUIDE0,{life:'피클 · 운영 담당: 하루 2번 대표님 알림, 응모·예약, 쇼츠 그림·영상 완성. 상금·대표 계정 발송은 승인 후.',shop:'키링 · 사실확인·자동매매 감시·적립/혜택, 21:00 일일 보고. 결제·적립 클릭은 대표님.',content:'부이 · 블로그·쇼츠 원고, 생활 마감 달력. 업로드·발행은 대표님.',research:'dot · 필요할 때 자문(증시, 돈·건강 정보 2차 확인). 대표님이 ChatGPT를 열 때만 움직여요.'});
 const ST={wait:'총괄 접수',revise:'대표 수정 요청',get assigned(){return FLAT()?'담당 배정':'팀 배정'},back:'되돌림',get doing(){return FLAT()?'작업 중':'팀 작업 중'},get dept(){return FLAT()?'총괄 검토':'부서장 검토'},chief:'총괄 정리',review:'대표 최종 보고',approved:'수락·실행',done:'완료 보고',closed:'보관',rejected:'반려'};
 const COLS=[['wait','총괄 접수',['wait','revise']],['doing','팀 작업',['assigned','back','doing']],['dept','부서장 검토',['dept']],['chief','총괄 정리',['chief']],['review','대표 최종 보고',['review']],['approved','실행·완료',['approved','done']]];
 const $=s=>document.querySelector(s);
@@ -817,17 +825,18 @@ function charSVG(n,st){const c=(OFC[n]||['#999'])[0];
 function renderOffice(){const el=$('#office');if(!el)return;$('#ofNow').textContent='갱신 '+hm(new Date());
   const n=(typeof ceoItems==='function')?ceoItems().length:0;const rv=tasks.filter(t=>t.status==='review').length;
   $('#ceoDesk').innerHTML=`<span style="font-size:26px">👑</span><div style="flex:1"><b style="font-size:18px">대표 자리</b><div style="font-size:13px;opacity:.85">대표님께 온 것(24시간) · 최종 보고 대기</div></div><span class="badge${n?'':' zero'}" title="대표님께 온 것">${n}</span><span class="badge${rv?'':' zero'}" title="최종 보고 대기">${rv}</span>`;
-  el.innerHTML=OFFICE_ORDER.filter(x=>NAMES.includes(x)).map(x=>{const S=scoreOf(x),st=S.age<=0.5?'work':S.age<=6?'idle':'sleep';
+  const deskOf=x=>{const S=scoreOf(x),st=S.age<=0.5?'work':S.age<=6?'idle':'sleep';
     const adv=(x===COO||x==='dot');const say=S.last?S.last.body.replace(/^\[[^\]]*\]\s*/,'').split('\n').find(l=>l.trim())||'':'아직 기록이 없어요';
-    return `<div class="desk" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히"><div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div>${adv?'<span class="grade m">자문 (평가 없음)</span>':`<span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div>`}</div>`}).join('')}
+    return `<div class="desk${x==='피클'?' lead':''}" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히">${x==='피클'?'<span class="tag">운영 담당</span>':''}<div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div>${adv?'<span class="grade m">자문 (평가 없음)</span>':`<span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div>`}</div>`};
+  el.innerHTML=['키링','피클','부이'].filter(x=>NAMES.includes(x)).map(deskOf).join('');const ad=$('#officeAdv');if(ad)ad.innerHTML=[COO,'dot'].filter(x=>NAMES.includes(x)).map(deskOf).join('')}
 function openWho(x){const S=scoreOf(x),man=(typeof manualOf==='function')&&manualOf(x),rec=msgs.filter(m=>m.sender===x&&m.kind!=='manual').slice(-5).reverse();
   $('#mdlBody').innerHTML=`<div class="headrow"><h2 style="margin:0">${esc(x)}</h2><button type="button" id="mdlX">닫기</button></div>
   <p><span class="grade ${S.cls}">${S.lab} ${S.sc}점</span></p>
   <p class="muted" style="font-size:13.5px">점수 = 최근 활동(30) + 꾸준함(7일 중 보고한 날 ×5, 35) + 품질(대표 평가, 없으면 25 / 되돌림 1건당 −5, 35)<br>${esc(S.why.join(' · '))} · 7일 글 ${S.cnt}건</p>
   <h3>최근 한 일</h3>${rec.length?rec.map(m=>`<pre>${esc(hm(m.created_at)+'  '+m.body.slice(0,400))}</pre>`).join(''):'<p class="muted">없음</p>'}
   <h3>매뉴얼</h3><pre>${man?esc(man.body):'아직 없어요.'}</pre>`;$('#mdl').classList.add('on')}
-document.addEventListener('click',e=>{const d=e.target.closest('#office .desk');if(d){openWho(d.dataset.who);return}if(e.target.id==='mdl'||e.target.id==='mdlX')$('#mdl').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mdl').classList.remove('on');const d=e.target.closest&&e.target.closest('#office .desk');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWho(d.dataset.who)}});
+document.addEventListener('click',e=>{const d=e.target.closest('#office .desk,#officeAdv .desk');if(d){openWho(d.dataset.who);return}if(e.target.id==='mdl'||e.target.id==='mdlX')$('#mdl').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mdl').classList.remove('on');const d=e.target.closest&&e.target.closest('#office .desk,#officeAdv .desk');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWho(d.dataset.who)}});
 setInterval(()=>{if(document.body.dataset.cur==='office')renderOffice()},60000);
 /* ---------- 탭 보기 (v5.3) ---------- */
 (function(){
