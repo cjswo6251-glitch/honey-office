@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5.3 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.4 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -887,6 +887,20 @@ body.tabbed[data-cur="man"] [data-tab~="man"],body.tabbed[data-cur="rep"] [data-
 body.tabbed #opsBar{display:none!important}body.tabbed #ops{display:block!important}
 body.tabbed:not([data-cur="org"]) #org,body.tabbed:not([data-cur="org"]) #orgActs{display:none}
 .forceo{display:block}
+
+/* v5.4: 조직도 가로로 넓게, 작업판 위에서 아래로 */
+.depts{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))!important}
+.depts>.dept{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-content:start}
+.depts>.dept>header{grid-column:1/-1}
+.depts>.dept>.team{margin-top:0;height:100%}
+body .col>.empty{padding:0}
+body .board{grid-template-columns:1fr!important}
+body .col{min-height:0}
+body .col>h3{font-size:17px}
+body .col>.card,body .col>.empty{display:inline-block;vertical-align:top;width:calc((100% - 30px)/4);margin:0 6px 10px 0}
+@media(max-width:1100px){body .col>.card,body .col>.empty{width:calc((100% - 20px)/3)}}
+@media(max-width:800px){body .col>.card,body .col>.empty{width:calc((100% - 10px)/2)}}
+@media(max-width:520px){body .col>.card,body .col>.empty{width:100%}}
 /* 긴 글은 접어서 */
 .clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;position:relative}
 .clamp::after{content:'… 눌러서 펼치기';position:absolute;right:0;bottom:0;background:var(--panel);color:var(--soft);font-size:13px;padding-left:8px}
