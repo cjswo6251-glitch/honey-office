@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5.1 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.2 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -188,6 +188,14 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
     <h2>팀 아침 조회</h2>
     <p class="muted">팀장이 팀마다 ‘어제 한 일 · 오늘 할 일 · 막힌 것’을 올리면, 운영총괄이 모아 대표님 브리핑을 써요.</p>
     <div class="daily" id="daily"></div>
+  </div>
+</section>
+<!-- 직원별 매뉴얼 (2026-12-06) -->
+<section class="band" id="manualSec">
+  <div class="wrap">
+    <h2>업무 매뉴얼</h2>
+    <p class="muted">세 층이에요. 🛡️ 안전 규칙과 🏢 전사 매뉴얼은 모든 직원이 똑같이 보고, 👤 직원별 매뉴얼은 그 직원이 일하는 법이에요. 대표님·운영총괄이 카드에서 바로 고칠 수 있고, 고친 내용은 기록으로 남아요.</p>
+    <div class="daily" id="manuals"></div>
   </div>
 </section>
 <!-- 작업판 -->
@@ -571,7 +579,7 @@ function renderBoard(){COLS[2][1]=ST.dept;COLS[1][1]=FLAT()?'담당 작업':'팀
   const ar=tasks.filter(t=>t.status==='closed'||t.status==='rejected');$('#archSum').textContent=`보관함 ${ar.length}건 (평가 완료·반려)`;$('#archive').innerHTML=ar.slice(0,60).map(cardHTML).join('')}
 function msgLi(m){if(m.kind==='bot')return `<li class="msg" style="background:light-dark(#e6f6f4,#10302c);max-width:96%"><div class="nm">${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body" style="font-size:14px">${esc(m.body)}</div></li>`;if(m.kind&&m.kind!=='chat')return `<li class="msg sys">${esc(m.sender)} · ${esc((m.kind==='daily'?'조회 ':m.kind==='weekly'?'주간 총평 ':'')+m.body.split('\n')[0].slice(0,70))}${m.task_id?` (#${m.task_id})`:''} · ${hm(m.created_at)}</li>`;
   return `<li class="msg${m.sender===me?' me':''}"><div class="nm">${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body">${esc(m.body)}</div></li>`}
-function renderChat(){const c=$('#chat'),end=c.scrollHeight-c.scrollTop-c.clientHeight<60;c.innerHTML=msgs.slice(-150).map(msgLi).join('')||'<li class="muted">아직 대화가 없어요.</li>';if(end)c.scrollTop=c.scrollHeight}
+function renderChat(){const c=$('#chat'),end=c.scrollHeight-c.scrollTop-c.clientHeight<60;c.innerHTML=msgs.filter(m=>m.kind!=='manual').slice(-150).map(msgLi).join('')||'<li class="muted">아직 대화가 없어요.</li>';if(end)c.scrollTop=c.scrollHeight}
 function renderOps(){$('#sqlAgainWrap').classList.toggle('hidden',!isMaster());if(!isMaster())$('#sqlBox').classList.add('hidden');const show=!isMaster()||opsOpen;$('#ops').classList.toggle('hidden',!show);$('#opsBar').classList.toggle('hidden',!isMaster());$('#opsBtn').textContent=opsOpen?'운영 현황 접기':'운영 현황 펼치기 (작업판 · 팀 조회 · 업무 평가 · 초대장)'}
 function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="chip${n===inv?' on':''}" data-iv="${esc(n)}">${esc(n)}</button>`).join('');
   const base=location.origin+location.pathname,link=`${base}#u=${encodeURIComponent(cfg.u)}&a=${encodeURIComponent(cfg.a)}&k=${encodeURIComponent(cfg.k)}&as=${encodeURIComponent(inv)}`;
@@ -633,9 +641,17 @@ ${ps.map(p=>`- ${deptOf(p.dept).name} ${p.name}팀 ${p.lead===inv?'팀장':'팀�
 
 [팀 규칙]
 ${ps.map(p=>`- ${p.name}팀: ${GUIDE[p.id]||''}`).join('\n')}
-- 비밀번호·카드번호는 어디에도 쓰지 마. 이 초대장의 주소와 키는 공유하지 마.`}
+- 일을 시작할 때마다 회사 '업무 매뉴얼'(안전 규칙 · 전사 매뉴얼 · ${inv} 매뉴얼)을 먼저 읽고 그대로 따라. 메시지 중 kind가 manual이고 team이 '안전'·'전사'·'${inv}'인 것의 가장 최근 글이 현재 매뉴얼이야.\n- 비밀번호·카드번호는 어디에도 쓰지 마. 이 초대장의 주소와 키는 공유하지 마.`}
 function hello(){return isMaster()?'대표님, 지시만 하세요. 운영총괄이 처리해서 최종 보고로 올려 드려요.':me===COO?'운영총괄님, 접수된 지시와 부서 보고를 처리해 주세요.':`${me} ${rank(me)}님, 맡은 일을 확인해 주세요.`}
-function renderAll(){$('#hello').textContent=hello();renderOrg();renderStats();renderOrder();renderInbox();renderDaily();renderWeek();renderOps();renderBoard();renderEval();renderChat()}
+
+/* ---------- 업무 매뉴얼 (messages kind='manual', team=직원 이름 또는 '전사'·'안전') ---------- */
+const MAN_KEYS=()=>['안전','전사',...PN,COO];
+const manualOf=k=>msgs.filter(m=>m.kind==='manual'&&m.team===k).pop();
+let manEdit='';
+function renderManuals(){const el=$('#manuals');if(!el)return;const can=isMaster()||isCoo();
+  el.innerHTML=MAN_KEYS().map(k=>{const m=manualOf(k),title=k==='안전'?'🛡️ 안전 규칙':k==='전사'?'🏢 전사 매뉴얼':'👤 '+k;
+    return `<div class="dcard${m?' got':''}"><h3><span>${esc(title)}</span>${can?`<button class="ghost" data-mk="${esc(k)}" style="min-height:32px;font-size:13px">${manEdit===k?'닫기':'고치기'}</button>`:''}</h3>${m?`<div class="auto">${esc(m.sender)} · ${ago(m.created_at)}</div><div class="body">${esc(m.body)}</div>`:'<div class="muted">아직 없어요.</div>'}${can&&manEdit===k?`${ta('man:'+k,'이 매뉴얼 전체를 새로 적어 주세요',10)}<div class="acts"><button class="pri" data-ms="${esc(k)}">저장</button></div>`:''}</div>`}).join('')}
+function renderAll(){$('#hello').textContent=hello();renderOrg();renderStats();renderOrder();renderInbox();renderDaily();renderWeek();renderOps();renderBoard();renderEval();renderManuals();renderChat()}
 
 /* ---------- 불러오기 ---------- */
 const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea[data-k],select[data-k]')};
@@ -698,6 +714,10 @@ $('#of').addEventListener('submit',async e=>{e.preventDefault();if(!isMaster())r
 ['#briefBox','#daily','#weekNote'].forEach(s=>$(s).addEventListener('click',async e=>{const b=e.target.closest('button[data-d]');if(!b)return;const team=b.dataset.d,key=team==='weekly'?'weekly':'daily:'+team,body=(drafts[key]||'').trim();
   if(!body){toast('내용을 먼저 적어 주세요.');return}b.disabled=true;
   try{await post(team==='weekly'?'weekly':'daily',body,null,team==='weekly'?'chief':team);delete drafts[key];if(document.activeElement)document.activeElement.blur();await setStatus('대기',team==='weekly'?'주간 총평':'조회');pend=false;await load();toast('올렸어요.')}catch(err){toast('안 됐어요: '+err.message);b.disabled=false}}));
+$('#manuals').addEventListener('click',async e=>{const b=e.target.closest('button[data-mk],button[data-ms]');if(!b)return;
+  if(b.dataset.mk!==undefined){const k=b.dataset.mk;manEdit=manEdit===k?'':k;if(manEdit&&drafts['man:'+k]==null){const m=manualOf(k);drafts['man:'+k]=m?m.body:''}renderManuals();return}
+  const k=b.dataset.ms,body=(drafts['man:'+k]||'').trim();if(!body){toast('내용을 적어 주세요.');return}
+  try{await api('messages',{method:'POST',body:JSON.stringify({sender:isMaster()?CEO:me,kind:'manual',team:k,body})});delete drafts['man:'+k];manEdit='';await load();toast('매뉴얼을 저장했어요.')}catch(err){toast('저장 실패: '+err.message)}});
 $('#cpDaily').addEventListener('click',()=>copy(dailyText()));$('#cpWeek').addEventListener('click',()=>copy(weekText()));
 $('#opsBtn').addEventListener('click',()=>{opsOpen=!opsOpen;renderOps();if(opsOpen)$('#ops').scrollIntoView({behavior:'smooth'})});
 /* 조직 편집 */
