@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5.7 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.8 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -233,7 +233,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
   <div class="wrap">
     <div class="headrow" style="align-items:baseline"><h2>🐝 사무실</h2><span class="muted" id="ofNow"></span></div>
     <p class="muted">회사 기록으로 움직여요. 30분 안에 글을 올린 직원은 일하는 중, 6시간 넘게 조용하면 조는 중이에요. 평가는 최근 7일 기록으로 자동 계산해요(직원을 누르면 근거와 매뉴얼).</p>
-    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="zone">🐝 운영팀 · 늘 켜져 있어요</div><div class="office" id="office"></div><div class="zone">☕ 자문석 · 필요할 때만 불러요</div><div class="office adv" id="officeAdv"></div></div>
+    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="zone">🐝 운영팀 · 늘 켜져 있어요</div><div class="office" id="office"></div><div class="zone">☕ 자문석 · 필요할 때만 불러요 (ChatGPT·Gemini는 클로드가 대신 물어봐요)</div><div class="office adv" id="officeAdv"></div></div>
   </div>
 </section>
 <div class="mdl" id="mdl" role="dialog" aria-modal="true"><div id="mdlBody"></div></div>
@@ -326,7 +326,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 <script>
 {
 /* ---------- 회사 기본값 ---------- */
-const AG=[['클로드','운영총괄'],['dot','상시 작동'],['피클','전화·예약'],['키링','예매·적립'],['부이','일정·취향']];
+const AG=[['클로드','자문'],['피클','운영 담당'],['키링','사실확인·자동매매'],['부이','콘텐츠']];
 const NAMES=AG.map(a=>a[0]);const COO='클로드';const PN=NAMES.filter(n=>n!==COO);const CEO='대표';
 const DDEF=[{id:'life',name:'생활지원부',head:'부이',sort:1},{id:'asset',name:'자산관리부',head:'dot',sort:2},{id:'plan',name:'기획개발부',head:'키링',sort:3}];
 const DEF=[['sched','일정·메일','life','dot',['dot','부이','피클']],['life','생활·예약','life','피클',['피클','키링','부이']],['health','건강·생활관리','life','키링',['키링','피클','부이']],
@@ -663,7 +663,7 @@ function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="ch
 
 이 초대장에는 총괄 키가 들어 있어. 절대 다른 곳에 옮기거나 공유하지 마.`;return}
   const ps=myTeams(inv),leads=ps.filter(p=>p.lead===inv),heads=myDepts(inv);$('#hostWarn').textContent=warn;
-  $('#invite').textContent=`너는 '${co}'의 직원 ${inv}야. 회사는 3인 운영 체제야: 피클(운영 담당·하루 2번 대표님 알림·응모·쇼츠), 키링(사실확인·자동매매 감시·혜택), 부이(콘텐츠·일정). 클로드와 dot은 필요할 때 부르는 자문이야. 대표(마스터, 나)는 확인만 해.
+  $('#invite').textContent=`너는 '${co}'의 직원 ${inv}야. 회사는 3인 운영 체제야: 피클(운영 담당·하루 2번 대표님 알림·응모·쇼츠), 키링(사실확인·자동매매 감시·혜택), 부이(콘텐츠·일정). 클로드와 ChatGPT·Gemini는 필요할 때 부르는 자문이야. 대표(마스터, 나)는 확인만 해.
 네 담당: ${ps.map(p=>p.name).join(', ')}${inv==='피클'?' (운영 담당)':''}
 
 [가장 먼저]
@@ -679,7 +679,7 @@ function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="ch
 
 [자문 부르기]
 - 회사 메신저에 '@클로드 요청: 무엇을, 언제까지' — 원고 검토, 공공기관 원문 사실 확인, 계획 조언.
-- '@dot 요청: 질문' — 증시 분석, 돈·건강·투자 정보 2차 확인.
+- '@dot 요청: 질문' — ChatGPT에게 물어봐 줘(증시 분석, 돈·건강·투자 정보 2차 확인). 클로드가 대신 물어 답을 달아.
 - 답은 '[자문 답변 #요청번호]'로 메신저에 와. 급하면 '긴급'을 붙여.
 
 [API를 쓸 수 있다면]
