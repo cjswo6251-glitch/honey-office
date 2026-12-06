@@ -6,7 +6,7 @@
 <title>Honey 컴퍼니</title>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Honey 컴퍼니 v5.2 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
+/* Honey 컴퍼니 v5.3 (2026-12-06: 부서 하나·장이 운영총괄이면 부서 단계 숨김) — 대표(마스터) → 운영총괄(클로드) → 부서장 → 팀장 → 팀원
    대표는 지시하고 최종 보고만 받습니다. 운영총괄이 접수해 팀에 배정하거나 직접 처리하고,
    팀장은 팀원에게 업무를 나눠 주고(분장), 팀원 제출을 모아 부서장에게 올립니다.
    부서장 → 운영총괄 → 대표 최종 보고. 총괄·대표 단계는 DB가 키로 잠급니다. */
@@ -190,6 +190,46 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
     <div class="daily" id="daily"></div>
   </div>
 </section>
+<!-- 🐝 사무실 (v5.3) -->
+<style>
+.office{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;margin-top:16px}
+.ofloor{background:repeating-linear-gradient(45deg,light-dark(#fbf1d6,#2a1f12) 0 18px,light-dark(#f6e7bf,#241a0f) 18px 36px);border-radius:20px;padding:clamp(12px,2vw,22px);border:2px solid var(--line)}
+.ceodesk{display:flex;align-items:center;gap:14px;background:#2a1a08;color:#fde7a8;border-radius:16px;padding:12px 16px;margin-bottom:4px}
+.ceodesk .badge{min-width:30px;height:30px;border-radius:99px;background:#c0392b;color:#fff;display:inline-grid;place-items:center;font-weight:700;animation:blink 1.2s infinite}
+.ceodesk .badge.zero{background:#2fb34a;animation:none}
+.desk{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px 12px 12px;text-align:center;cursor:pointer;min-height:270px}
+.desk:hover{border-color:var(--honey)}
+.desk .bubble{position:relative;min-height:54px;background:#fff;color:#2a1a08;border:1.5px solid #2a1a0833;border-radius:12px;padding:6px 8px;font-size:13px;line-height:1.35;text-align:left;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.desk .bubble::after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1.5px solid #2a1a0833;border-bottom:1.5px solid #2a1a0833;transform:translateX(-50%) rotate(45deg)}
+.desk svg{display:block;margin:10px auto 0;width:150px;height:110px;overflow:visible}
+.desk .nm{font-weight:700;font-size:17px;margin-top:4px}.desk .rl{font-size:12.5px;color:var(--soft)}
+.grade{display:inline-block;margin-top:6px;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+.grade.g{background:#d9f5df;color:#1d6b2f}.grade.m{background:#fff1c7;color:#7a5a00}.grade.b{background:#fde0dc;color:#9b2516}
+.why{font-size:12px;color:var(--soft);margin-top:4px;line-height:1.4}
+.hands{transform-origin:center;animation:type .35s infinite alternate}
+.work .screen{animation:glow 1.4s infinite alternate}
+.sleep .head{animation:nod 3s infinite ease-in-out;transform-origin:75px 70px}
+.zz{font:700 14px sans-serif;fill:var(--soft);animation:zz 2.4s infinite}
+.cup{animation:sip 4s infinite ease-in-out;transform-origin:118px 82px}
+@keyframes type{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes glow{from{opacity:.75}to{opacity:1}}
+@keyframes nod{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-16px)}}
+@keyframes sip{0%,70%,100%{transform:rotate(0)}80%,90%{transform:rotate(-25deg) translate(-6px,-6px)}}
+@keyframes blink{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.hands,.work .screen,.sleep .head,.zz,.cup,.ceodesk .badge{animation:none}}
+.mdl{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:20;padding:16px}.mdl.on{display:grid}
+.mdl>div{background:var(--bg);border-radius:18px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px}
+.mdl pre{white-space:pre-wrap;font-family:inherit;font-size:14.5px;background:var(--panel);border-radius:12px;padding:10px 12px}
+</style>
+<section class="band" id="officeSec" data-tab="office">
+  <div class="wrap">
+    <div class="headrow" style="align-items:baseline"><h2>🐝 사무실</h2><span class="muted" id="ofNow"></span></div>
+    <p class="muted">회사 기록으로 움직여요. 30분 안에 글을 올린 직원은 일하는 중, 6시간 넘게 조용하면 조는 중이에요. 평가는 최근 7일 기록으로 자동 계산해요(직원을 누르면 근거와 매뉴얼).</p>
+    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="office" id="office"></div></div>
+  </div>
+</section>
+<div class="mdl" id="mdl" role="dialog" aria-modal="true"><div id="mdlBody"></div></div>
 <!-- 직원별 매뉴얼 (2026-12-06) -->
 <section class="band" id="manualSec">
   <div class="wrap">
@@ -747,6 +787,86 @@ $('#sqlHide').addEventListener('click',()=>{$('#sqlTxt').value='';$('#sqlBox').c
 $('#mSel').addEventListener('click',()=>{$('#mLink').focus();$('#mLink').select();$('#mLink').setSelectionRange(0,$('#mLink').value.length)});
 $('#mHide').addEventListener('click',()=>{$('#mLink').value='';$('#mBox').classList.add('hidden')});
 
+/* ---------- 🐝 사무실 + 자동 평가 (v5.3) ---------- */
+const OFC={'클로드':['#e8833a','운영총괄'],'dot':['#7b5cd6','조사·시장'],'피클':['#4caf50','전화·예약·응모'],'키링':['#e0a800','적립·비교·혜택'],'부이':['#2e8bd6','콘텐츠·일정']};
+const OFFICE_ORDER=[COO,'피클','키링','부이','dot'];
+function lastOf(n){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.sender===n&&m.kind!=='manual')return m}return null}
+function scoreOf(n){const now=Date.now(),w0=now-7*864e5,my=msgs.filter(m=>m.sender===n&&m.kind!=='manual'&&new Date(m.created_at)>=w0);
+  const last=lastOf(n),age=last?(now-new Date(last.created_at))/36e5:1e9;
+  const act=age<=6?30:age<=24?20:age<=72?10:0;
+  const days=new Set(my.map(m=>new Date(m.created_at).toDateString())).size,steady=Math.min(35,days*5);
+  const mineP=teams.filter(t=>t.lead===n).map(t=>t.id),L=logs.filter(l=>new Date(l.at)>=w0&&(mineP.includes(l.part)||l.lead===n));
+  const back=L.filter(l=>['back','revise','rejected'].includes(l.to_status)).length;
+  const rated=tasks.filter(t=>t.rating&&mineP.includes(t.part)&&new Date(t.updated_at)>=now-30*864e5);
+  const avg=rated.length?rated.reduce((a,t)=>a+t.rating,0)/rated.length:null;
+  let qual=avg==null?25:avg>=2.5?35:avg>=1.8?20:5;qual=Math.max(0,qual-back*5);
+  const sc=act+steady+qual,cls=sc>=75?'g':sc>=50?'m':'b',lab=sc>=75?'잘하고 있음':sc>=50?'보통':'점검 필요';
+  const why=[`최근 활동 ${last?ago(last.created_at):'없음'}`,`7일 중 ${days}일 보고`,avg==null?'대표 평가 없음':`대표 평가 ${avg.toFixed(1)}/3`,back?`되돌림 ${back}건`:'되돌림 없음'];
+  return {sc,cls,lab,why,age,last,days,back,avg,cnt:my.length}}
+function charSVG(n,st){const c=(OFC[n]||['#999'])[0];
+  const acc=n==='피클'?`<rect x="68" y="20" width="14" height="10" rx="5" fill="#2e7d32"/>`:n==='키링'?`<circle cx="98" cy="40" r="7" fill="none" stroke="#8a6d00" stroke-width="3"/>`:n==='부이'?`<rect x="52" y="42" width="46" height="7" fill="#fff" opacity=".85"/>`:n==='dot'?`<circle cx="75" cy="22" r="5" fill="#fff"/>`:`<path d="M60 22 L75 12 L90 22" stroke="#fff" stroke-width="4" fill="none"/>`;
+  return `<svg viewBox="0 0 150 110" aria-hidden="true" class="${st}">
+  <rect x="10" y="82" width="130" height="10" rx="3" fill="#8b5e34"/><rect x="20" y="92" width="8" height="16" fill="#6d4826"/><rect x="122" y="92" width="8" height="16" fill="#6d4826"/>
+  <g class="head"><ellipse cx="75" cy="52" rx="28" ry="30" fill="${c}"/>${acc}
+   ${st==='sleep'?`<path d="M63 50 q4 4 8 0 M79 50 q4 4 8 0" stroke="#2a1a08" stroke-width="2.5" fill="none"/>`:`<circle cx="67" cy="48" r="3.4" fill="#2a1a08"/><circle cx="83" cy="48" r="3.4" fill="#2a1a08"/>`}
+   <path d="M68 60 q7 6 14 0" stroke="#2a1a08" stroke-width="2.5" fill="none"/></g>
+  <g class="screen"><rect x="96" y="54" width="40" height="27" rx="3" fill="#2a1a08"/><rect x="99" y="57" width="34" height="21" rx="2" fill="${st==='work'?'#9ee6ff':'#4a5560'}"/><rect x="113" y="81" width="6" height="2" fill="#2a1a08"/></g>
+  ${st==='work'?`<g class="hands"><ellipse cx="96" cy="80" rx="7" ry="4" fill="${c}"/><ellipse cx="56" cy="80" rx="7" ry="4" fill="${c}"/></g><rect x="60" y="79" width="32" height="4" rx="1" fill="#ddd"/>`:''}
+  ${st==='idle'?`<g class="cup"><rect x="112" y="70" width="11" height="12" rx="2" fill="#fff" stroke="#2a1a08" stroke-width="1.5"/><path d="M123 73 q5 2 0 6" stroke="#2a1a08" fill="none" stroke-width="1.5"/></g>`:''}
+  ${st==='sleep'?`<text class="zz" x="100" y="22">z</text><text class="zz" x="108" y="12" style="animation-delay:.8s">Z</text>`:''}</svg>`}
+function renderOffice(){const el=$('#office');if(!el)return;$('#ofNow').textContent='갱신 '+hm(new Date());
+  const n=(typeof ceoItems==='function')?ceoItems().length:0;const rv=tasks.filter(t=>t.status==='review').length;
+  $('#ceoDesk').innerHTML=`<span style="font-size:26px">👑</span><div style="flex:1"><b style="font-size:18px">대표 자리</b><div style="font-size:13px;opacity:.85">대표님께 온 것(24시간) · 최종 보고 대기</div></div><span class="badge${n?'':' zero'}" title="대표님께 온 것">${n}</span><span class="badge${rv?'':' zero'}" title="최종 보고 대기">${rv}</span>`;
+  el.innerHTML=OFFICE_ORDER.filter(x=>NAMES.includes(x)).map(x=>{const S=scoreOf(x),st=S.age<=0.5?'work':S.age<=6?'idle':'sleep';
+    const say=S.last?S.last.body.replace(/^\[[^\]]*\]\s*/,'').split('\n').find(l=>l.trim())||'':'아직 기록이 없어요';
+    return `<div class="desk" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히"><div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div><span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div></div>`}).join('')}
+function openWho(x){const S=scoreOf(x),man=(typeof manualOf==='function')&&manualOf(x),rec=msgs.filter(m=>m.sender===x&&m.kind!=='manual').slice(-5).reverse();
+  $('#mdlBody').innerHTML=`<div class="headrow"><h2 style="margin:0">${esc(x)}</h2><button type="button" id="mdlX">닫기</button></div>
+  <p><span class="grade ${S.cls}">${S.lab} ${S.sc}점</span></p>
+  <p class="muted" style="font-size:13.5px">점수 = 최근 활동(30) + 꾸준함(7일 중 보고한 날 ×5, 35) + 품질(대표 평가, 없으면 25 / 되돌림 1건당 −5, 35)<br>${esc(S.why.join(' · '))} · 7일 글 ${S.cnt}건</p>
+  <h3>최근 한 일</h3>${rec.length?rec.map(m=>`<pre>${esc(hm(m.created_at)+'  '+m.body.slice(0,400))}</pre>`).join(''):'<p class="muted">없음</p>'}
+  <h3>매뉴얼</h3><pre>${man?esc(man.body):'아직 없어요.'}</pre>`;$('#mdl').classList.add('on')}
+document.addEventListener('click',e=>{const d=e.target.closest('#office .desk');if(d){openWho(d.dataset.who);return}if(e.target.id==='mdl'||e.target.id==='mdlX')$('#mdl').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mdl').classList.remove('on');const d=e.target.closest&&e.target.closest('#office .desk');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWho(d.dataset.who)}});
+setInterval(()=>{if(document.body.dataset.cur==='office')renderOffice()},60000);
+/* ---------- 탭 보기 (v5.3) ---------- */
+(function(){
+const TABS=[['office','🐝 사무실'],['home','🏠 오늘'],['chat','💬 메신저'],['board','📋 작업판'],['man','📖 매뉴얼'],['rep','📊 조회·평가'],['org','🏢 조직'],['set','⚙️ 설정·초대장']];
+const q=s=>document.querySelector(s),sec=h=>[...document.querySelectorAll('section.band')].find(x=>{const e=x.querySelector('h2');return e&&e.textContent.trim().startsWith(h)});
+let cur='office';try{cur=localStorage.getItem('honey-tab')||'office'}catch(e){}
+if(location.hash.length>1&&TABS.some(t=>t[0]===location.hash.slice(1)))cur=location.hash.slice(1);
+let chatF='all';
+function tag(){
+  const set=(el,t)=>{if(el&&!el.dataset.tab)el.dataset.tab=t};
+  set(q('#orderSec'),'home');set(sec('최종 보고함')||sec('운영총괄 업무함')||q('#inbox')?.closest('section'),'home');set(sec('오늘 브리핑'),'home');
+  set(q('#dailySec'),'rep');set(sec('업무 평가'),'rep');set(q('#manualSec'),'man');set(sec('작업판'),'board');set(q('#editSec'),'org');set(q('.rules'),'set');
+  // 메신저와 초대장을 나눔
+  const ms=sec('사내 메신저');if(ms&&!q('#setSec')){const inv=q('#invite')?.closest('div');const s2=document.createElement('section');s2.className='band';s2.id='setSec';s2.dataset.tab='set';const w=document.createElement('div');w.className='wrap';s2.appendChild(w);if(inv)w.appendChild(inv);ms.after(s2);ms.querySelector('.two2')?.classList.remove('two2');set(ms,'chat')}
+  // 대표님께 모아보기 + 거르기
+  const chat=q('#chat');if(chat&&!q('#cfilt')){const f=document.createElement('div');f.className='cfilt';f.id='cfilt';chat.before(f);const box=document.createElement('div');box.id='ceoBox';const home=sec('오늘 브리핑')||q('#orderSec');const hs=document.createElement('section');hs.className='band';hs.dataset.tab='home';const hw=document.createElement('div');hw.className='wrap';hw.innerHTML='<h2>대표님께 온 것 <span class="muted" style="font-family:inherit;font-size:16px">최근 24시간</span></h2>';hw.appendChild(box);hs.appendChild(hw);const top=q('#orderSec');(top||home).before(hs)}
+}
+function bar(){let b=q('#tabs');if(!b){b=document.createElement('nav');b.id='tabs';b.className='tabs';b.setAttribute('aria-label','화면 고르기');const hd=q('header.top');hd&&hd.after(b);
+  b.addEventListener('click',e=>{const x=e.target.closest('button[data-go]');if(!x)return;go(x.dataset.go)})}
+  const ceoN=ceoItems().length;
+  b.innerHTML=TABS.map(([k,n])=>`<button data-go="${k}" class="${k===cur?'on':''}">${n}${k==='home'&&ceoN?`<span class="n">${ceoN}</span>`:''}</button>`).join('')}
+function go(k){cur=k;try{localStorage.setItem('honey-tab',k)}catch(e){}history.replaceState(null,'','#'+k);document.body.dataset.cur=k;bar();window.scrollTo({top:0});if(k==='chat'){const c=q('#chat');if(c)c.scrollTop=c.scrollHeight}}
+function ceoItems(){const t0=Date.now()-864e5;return (typeof msgs!=='undefined'?msgs:[]).filter(m=>m.kind!=='manual'&&new Date(m.created_at)>=t0&&/\[대표님께\]|\[운영총괄 → 대표/.test(m.body))}
+window.ceoItems=ceoItems;
+function renderCeo(){const box=q('#ceoBox');if(!box)return;const it=ceoItems().slice(-12).reverse();
+  box.innerHTML=it.length?`<ul class="ceo-box" style="list-style:none">${it.map(m=>`<li><b>${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="clamp">${esc(m.body)}</div></li>`).join('')}</ul>`:'<p class="muted">최근 24시간 동안 대표님께 온 것이 없어요.</p>'}
+function renderFilt(){const f=q('#cfilt');if(!f)return;const who=['all','ceo',...NAMES];f.innerHTML=who.map(w=>`<button type="button" class="chip${w===chatF?' on':''}" data-cf="${esc(w)}">${w==='all'?'전체':w==='ceo'?'[대표님께]만':esc(w)}</button>`).join('')}
+document.addEventListener('click',e=>{const c=e.target.closest('#cfilt button[data-cf]');if(c){chatF=c.dataset.cf;renderFilt();renderChat();return}
+  const cl=e.target.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
+  const card=e.target.closest('body.tabbed .col .card:not(.open)');if(card&&!e.target.closest('button,textarea,select,input')){card.classList.add('open');return}});
+const _chat=renderChat;renderChat=function(){const all=msgs;try{if(chatF!=='all'){msgs=all.filter(m=>chatF==='ceo'?/\[대표님께\]/.test(m.body):m.sender===chatF)}_chat()}finally{msgs=all}};
+const _all=renderAll;renderAll=function(){_all();tag();renderCeo();renderOffice();renderFilt();bar();
+  document.querySelectorAll('#manuals .body,#daily .body,#briefBox .brief>div:last-child').forEach(b=>{if(b.scrollHeight>220&&!b.dataset.c){b.dataset.c=1;b.classList.add('clamp')}});
+  document.body.classList.add('tabbed');document.body.dataset.cur=cur};
+const _ops=renderOps;renderOps=function(){_ops();q('#ops')&&q('#ops').classList.remove('hidden')};
+})();
+
+
+
 /* ---------- 시작 ---------- */
 readHash();
 if(!cfg){try{cfg=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}}
@@ -754,5 +874,33 @@ if(cfg&&!cfg.m&&me===CEO)me=cfg.c?COO:PN[0];
 if(cfg)start();else showSetup();
 }
 </script>
+
+<!-- ============ 탭 보기 (v5.3, 2026-12-06): 한 번에 한 화면만 ============ -->
+<style>
+.tabs{position:sticky;top:0;z-index:8;background:var(--ink);display:flex;gap:4px;overflow-x:auto;padding:8px clamp(10px,3vw,28px);scrollbar-width:thin}
+.tabs button{flex:0 0 auto;background:transparent;color:var(--bg);border:1.5px solid transparent;border-radius:99px;min-height:40px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:var(--honey);color:#2a1a08}
+.tabs .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:#c0392b;color:#fff;font-size:12px;line-height:20px}
+body.tabbed [data-tab]{display:none}
+body.tabbed[data-cur="office"] [data-tab~="office"],body.tabbed[data-cur="home"] [data-tab~="home"],body.tabbed[data-cur="chat"] [data-tab~="chat"],body.tabbed[data-cur="board"] [data-tab~="board"],
+body.tabbed[data-cur="man"] [data-tab~="man"],body.tabbed[data-cur="rep"] [data-tab~="rep"],body.tabbed[data-cur="org"] [data-tab~="org"],body.tabbed[data-cur="set"] [data-tab~="set"]{display:block}
+body.tabbed #opsBar{display:none!important}body.tabbed #ops{display:block!important}
+body.tabbed:not([data-cur="org"]) #org,body.tabbed:not([data-cur="org"]) #orgActs{display:none}
+.forceo{display:block}
+/* 긴 글은 접어서 */
+.clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;position:relative}
+.clamp::after{content:'… 눌러서 펼치기';position:absolute;right:0;bottom:0;background:var(--panel);color:var(--soft);font-size:13px;padding-left:8px}
+/* 작업판: 제목만, 누르면 펼침 */
+body.tabbed .col .card:not(.open)>:not(.meta):not(h4){display:none}
+body.tabbed .col .card:not(.open){cursor:pointer}
+body.tabbed .col .card:not(.open) h4::after{content:' ▾';color:var(--soft);font-size:13px}
+/* 메신저: 넓고 높게 + 거르기 */
+body.tabbed .chat{height:min(68vh,760px)}
+.cfilt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ceo-box{border:2px solid #c0392b;border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--panel)}
+.ceo-box li{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:1100px){body.tabbed[data-cur="man"] #manuals,body.tabbed[data-cur="rep"] #daily{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+
 </body>
 </html>
