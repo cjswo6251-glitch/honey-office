@@ -706,7 +706,7 @@ function renderManuals(){const el=$('#manuals');if(!el)return;const can=isMaster
 function renderAll(){$('#hello').textContent=hello();renderOrg();renderStats();renderOrder();renderInbox();renderDaily();renderWeek();renderOps();renderBoard();renderEval();renderManuals();renderChat()}
 
 /* ---------- 불러오기 ---------- */
-const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea[data-k],select[data-k]')};
+const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea[data-k],select[data-k],textarea[data-apt]')};
 async function load(){if(busy||!cfg)return;busy=true;
   try{const [m,t,sb,s,p,dp,l,c]=await Promise.all([api('messages?select=*&order=id.desc&limit=800'),api('tasks?select=*&order=id.desc&limit=400'),api('subtasks?select=*&order=id&limit=1500'),api('agent_status?select=*'),api('parts?select=*&order=sort'),api('depts?select=*&order=sort'),api('task_log?select=*&order=id.desc&limit=3000'),api('company?select=name')]);
     msgs=m.reverse();tasks=t;subs=sb;stat=s;teams=p.length?p:DEF;depts=dp.length?dp:DDEF;logs=l;if(c[0])co=c[0].name;
@@ -828,7 +828,7 @@ function charSVG(n,st){const c=(OFC[n]||['#999'])[0];
   ${st==='sleep'?`<text class="zz" x="100" y="22">z</text><text class="zz" x="108" y="12" style="animation-delay:.8s">Z</text>`:''}</svg>`}
 function renderOffice(){const el=$('#office');if(!el)return;$('#ofNow').textContent='갱신 '+hm(new Date());
   const n=(typeof ceoItems==='function')?ceoItems().length:0;const rv=tasks.filter(t=>t.status==='review').length;
-  $('#ceoDesk').innerHTML=`<span style="font-size:26px">👑</span><div style="flex:1"><b style="font-size:18px">대표 자리</b><div style="font-size:13px;opacity:.85">대표님께 온 것(24시간) · 최종 보고 대기</div></div><span class="badge${n?'':' zero'}" title="대표님께 온 것">${n}</span><span class="badge${rv?'':' zero'}" title="최종 보고 대기">${rv}</span>`;
+  $('#ceoDesk').innerHTML=`<span style="font-size:26px">👑</span><div style="flex:1"><b style="font-size:18px">대표 자리</b><div style="font-size:13px;opacity:.85">결재 대기 · 최종 보고 대기</div></div><span class="badge${n?'':' zero'}" title="결재 대기">${n}</span><span class="badge${rv?'':' zero'}" title="최종 보고 대기">${rv}</span>`;
   const deskOf=x=>{const S=scoreOf(x),st=S.age<=0.5?'work':S.age<=6?'idle':'sleep';
     const adv=(x===COO||x==='dot');const say=S.last?S.last.body.replace(/^\[[^\]]*\]\s*/,'').split('\n').find(l=>l.trim())||'':'아직 기록이 없어요';
     return `<div class="desk${x==='피클'?' lead':''}" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히">${x==='피클'?'<span class="tag">운영 담당</span>':''}<div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div>${adv?'<span class="grade m">자문 (평가 없음)</span>':`<span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div>`}</div>`};
@@ -856,22 +856,28 @@ function tag(){
   // 메신저와 초대장을 나눔
   const ms=sec('사내 메신저');if(ms&&!q('#setSec')){const inv=q('#invite')?.closest('div');const s2=document.createElement('section');s2.className='band';s2.id='setSec';s2.dataset.tab='set';const w=document.createElement('div');w.className='wrap';s2.appendChild(w);if(inv)w.appendChild(inv);ms.after(s2);ms.querySelector('.two2')?.classList.remove('two2');set(ms,'chat')}
   // 대표님께 모아보기 + 거르기
-  const chat=q('#chat');if(chat&&!q('#cfilt')){const f=document.createElement('div');f.className='cfilt';f.id='cfilt';chat.before(f);const box=document.createElement('div');box.id='ceoBox';const home=sec('오늘 브리핑')||q('#orderSec');const hs=document.createElement('section');hs.className='band';hs.dataset.tab='home';const hw=document.createElement('div');hw.className='wrap';hw.innerHTML='<h2>대표님께 온 것 <span class="muted" style="font-family:inherit;font-size:16px">최근 24시간</span></h2>';hw.appendChild(box);hs.appendChild(hw);const top=q('#orderSec');(top||home).before(hs)}
+  const chat=q('#chat');if(chat&&!q('#cfilt')){const f=document.createElement('div');f.className='cfilt';f.id='cfilt';chat.before(f);const box=document.createElement('div');box.id='ceoBox';const home=sec('오늘 브리핑')||q('#orderSec');const hs=document.createElement('section');hs.className='band';hs.dataset.tab='home';const hw=document.createElement('div');hw.className='wrap';hw.innerHTML='<h2>결재 대기 <span class="muted" style="font-family:inherit;font-size:16px">대표님이 확인·결정할 것 · 최근 7일</span></h2>';hw.appendChild(box);hs.appendChild(hw);const top=q('#orderSec');(top||home).before(hs)}
 }
 function bar(){let b=q('#tabs');if(!b){b=document.createElement('nav');b.id='tabs';b.className='tabs';b.setAttribute('aria-label','화면 고르기');const hd=q('header.top');hd&&hd.after(b);
   b.addEventListener('click',e=>{const x=e.target.closest('button[data-go]');if(!x)return;go(x.dataset.go)})}
   const ceoN=ceoItems().length;
   b.innerHTML=TABS.map(([k,n])=>`<button data-go="${k}" class="${k===cur?'on':''}">${n}${k==='home'&&ceoN?`<span class="n">${ceoN}</span>`:''}</button>`).join('')}
 function go(k){cur=k;try{localStorage.setItem('honey-tab',k)}catch(e){}history.replaceState(null,'','#'+k);document.body.dataset.cur=k;bar();window.scrollTo({top:0});if(k==='chat'){const c=q('#chat');if(c)c.scrollTop=c.scrollHeight}}
-function ceoItems(){const t0=Date.now()-864e5;return (typeof msgs!=='undefined'?msgs:[]).filter(m=>m.kind!=='manual'&&new Date(m.created_at)>=t0&&/\[대표님께\]|\[운영총괄 → 대표/.test(m.body))}
+const APV=/\[결재 요청\]|\[운영총괄 → 대표|대표님[^\n]{0,10}(확인|승인|답변|결정|선택)\s*(이\s*)?(대기|필요|부탁)/;
+function apvDone(){const d=new Set();(typeof msgs!=='undefined'?msgs:[]).forEach(m=>{const r=/\[(결재 처리|대표님 답변) #(\d+)\]/g;let x;while((x=r.exec(m.body)))d.add(+x[2])});return d}
+function ceoItems(){const t0=Date.now()-7*864e5,d=apvDone();return (typeof msgs!=='undefined'?msgs:[]).filter(m=>m.kind!=='manual'&&m.sender!==CEO&&new Date(m.created_at)>=t0&&!d.has(m.id)&&APV.test(m.body))}
 window.ceoItems=ceoItems;
-function renderCeo(){const box=q('#ceoBox');if(!box)return;const it=ceoItems().slice(-12).reverse();
-  box.innerHTML=it.length?`<ul class="ceo-box" style="list-style:none">${it.map(m=>`<li><b>${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="clamp">${esc(m.body)}</div></li>`).join('')}</ul>`:'<p class="muted">최근 24시간 동안 대표님께 온 것이 없어요.</p>'}
-function renderFilt(){const f=q('#cfilt');if(!f)return;const who=['all','ceo',...NAMES];f.innerHTML=who.map(w=>`<button type="button" class="chip${w===chatF?' on':''}" data-cf="${esc(w)}">${w==='all'?'전체':w==='ceo'?'[대표님께]만':esc(w)}</button>`).join('')}
+function renderCeo(){const box=q('#ceoBox');if(!box)return;const it=ceoItems().slice(-20).reverse(),M=isMaster();
+  box.innerHTML=it.length?`<ul class="ceo-box" style="list-style:none">${it.map(m=>`<li data-ap="${m.id}"><b>#${m.id} ${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="clamp">${esc(m.body)}</div>${M?`<textarea data-apt="${m.id}" rows="2" placeholder="답장(선택): 예) 승인 / 보류 / 이렇게 고쳐줘"></textarea><div class="acts"><button class="pri" data-apok="${m.id}">승인</button><button data-apre="${m.id}">답장 보내기</button><button data-apx="${m.id}">확인만(목록에서 빼기)</button></div>`:''}</li>`).join('')}</ul>`:'<p class="muted">지금 대표님이 결재할 것이 없어요.</p>'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-apok],[data-apre],[data-apx]');if(!b||!isMaster())return;
+  const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=q(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';
+  let body;if(b.dataset.apok)body=`[대표님 답변 #${id}] 승인${txt?' — '+txt:''}`;else if(b.dataset.apre){if(!txt){toast('답장 내용을 먼저 적어 주세요.');return}body=`[대표님 답변 #${id}] ${txt}`}else body=`[결재 처리 #${id}] 확인함`;
+  b.disabled=true;try{await post('chat',body);toast(b.dataset.apx?'목록에서 뺐어요.':'답장을 보냈어요. 직원들이 메신저에서 봅니다.');await load()}catch(err){b.disabled=false;toast('보내기 실패: '+err.message.slice(0,60))}});
+function renderFilt(){const f=q('#cfilt');if(!f)return;const who=['all','ceo',...NAMES];f.innerHTML=who.map(w=>`<button type="button" class="chip${w===chatF?' on':''}" data-cf="${esc(w)}">${w==='all'?'전체':w==='ceo'?'대표님께·결재':esc(w)}</button>`).join('')}
 document.addEventListener('click',e=>{const c=e.target.closest('#cfilt button[data-cf]');if(c){chatF=c.dataset.cf;renderFilt();renderChat();return}
   const cl=e.target.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   const card=e.target.closest('body.tabbed .col .card:not(.open)');if(card&&!e.target.closest('button,textarea,select,input')){card.classList.add('open');return}});
-const _chat=renderChat;renderChat=function(){const all=msgs;try{if(chatF!=='all'){msgs=all.filter(m=>chatF==='ceo'?/\[대표님께\]/.test(m.body):m.sender===chatF)}_chat()}finally{msgs=all}};
+const _chat=renderChat;renderChat=function(){const all=msgs;try{if(chatF!=='all'){msgs=all.filter(m=>chatF==='ceo'?(APV.test(m.body)||/\[대표님께\]/.test(m.body)):m.sender===chatF)}_chat()}finally{msgs=all}};
 const _all=renderAll;renderAll=function(){_all();tag();renderCeo();renderOffice();renderFilt();bar();
   document.querySelectorAll('#manuals .body,#daily .body,#briefBox .brief>div:last-child').forEach(b=>{if(b.scrollHeight>220&&!b.dataset.c){b.dataset.c=1;b.classList.add('clamp')}});
   document.body.classList.add('tabbed');document.body.dataset.cur=cur};
@@ -925,7 +931,7 @@ body.tabbed .col .card:not(.open) h4::after{content:' ▾';color:var(--soft);fon
 body.tabbed .chat{height:min(68vh,760px)}
 .cfilt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ceo-box{border:2px solid #c0392b;border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--panel)}
-.ceo-box li{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ceo-box textarea{width:100%;margin-top:6px}.ceo-box li{border-bottom:1px solid var(--line);padding-bottom:8px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:1100px){body.tabbed[data-cur="man"] #manuals,body.tabbed[data-cur="rep"] #daily{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
