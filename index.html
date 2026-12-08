@@ -542,7 +542,7 @@ function cardHTML(t){const p=teamOf(t.part),d=deptOf(p.dept),inTeam=(p.members||
     else if(t.status==='done')a=`${ta(k('fb'),'다시 요청할 때만 적어 주세요')}<div class="meta" style="margin-top:8px">평가하고 보관하기</div><div class="acts"><button class="ok" data-a="close" data-r="3">만족</button><button data-a="close" data-r="2">보통</button><button class="no" data-a="close" data-r="1">아쉬움</button><button data-a="revise">다시 요청</button></div>`;
     else if(!['closed','rejected','approved'].includes(t.status))a=`<div class="meta" style="margin-top:8px">운영총괄이 처리 중이에요. 급하면 바로 결재할 수도 있어요.</div><div class="acts"><button data-a="approve" style="min-height:34px;font-size:13px">지금 수락</button></div>`;
     if(drafts[k('title')]===undefined)drafts[k('title')]=t.title;
-    a+=`<details class="more"><summary>✏️ 지시 문구 고치기</summary>${ta(k('title'),'바꿀 지시 문구',3)}<div class="acts"><button data-a="retitle">지시 문구 저장</button></div></details>`;
+    a+=`<details class="more" data-tt="${t.id}"${drafts[k('topen')]?' open':''}><summary>✏️ 지시 문구 고치기</summary>${ta(k('title'),'바꿀 지시 문구',3)}<div class="acts"><button data-a="retitle">지시 문구 저장</button></div></details>`;
     a+=`<div class="acts"><button data-a="del" style="min-height:34px;border-width:1px;font-size:13px">삭제</button></div>`;
   }else if(C){
     if(['wait','revise'].includes(t.status))a=`<div class="meta" style="margin-top:8px">배정할 팀</div>${teamSelect(k('team'),t.part||'')}<div class="acts"><button class="pri" data-a="assign">팀에 배정</button></div>${ta(k('final'),'직접 처리할 땐 여기에 최종 보고: 결론 · 근거 · 대표님이 결정할 것 · 비용·위험')}<div class="acts"><button data-a="final">직접 처리해 최종 보고</button></div>`;
@@ -716,7 +716,8 @@ async function load(){if(busy||!cfg)return;busy=true;
     if(typing()){pend=true;renderOrg();renderStats();renderChat();renderEval()}else{pend=false;renderAll()}
     if(!dp.length){$('#sync').textContent='⚠ DB가 비어 있어요: 키가 SQL과 다르거나 SQL이 끝까지 안 돌았어요';$('#sync').style.cssText='background:#d23b24;color:#fff'}else{$('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`;$('#sync').style.cssText=''}}
   catch(e){$('#sync').textContent='연결 문제: '+e.message.slice(0,60)}busy=false}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!typing()){pend=false;renderAll()}},50));
+let pressing=0;document.addEventListener('pointerdown',e=>{if(e.target.closest('button'))pressing=Date.now()},true);
+document.addEventListener('focusout',()=>setTimeout(function chk(){if(Date.now()-pressing<600){setTimeout(chk,300);return}if(pend&&!typing()){pend=false;renderAll()}},50));
 window.addEventListener('focus',()=>document.title=co);
 function start(){$('#setup').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#as').innerHTML=(cfg.m?[CEO]:[]).concat(NAMES).map(n=>`<option value="${n}"${n===me?' selected':''}>${n===CEO?'대표(마스터)':n===COO?'클로드 · 운영총괄':n+' · 직원'}</option>`).join('');
@@ -726,7 +727,7 @@ function start(){$('#setup').classList.add('hidden');$('#app').classList.remove(
 $('#as').addEventListener('change',e=>{me=e.target.value;orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.fo){if(d.open)drafts[d.dataset.fo+':fopen']=1;else delete drafts[d.dataset.fo+':fopen']}},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.tt){if(d.open)drafts[d.dataset.tt+':topen']=1;else delete drafts[d.dataset.tt+':topen']}if(d.dataset&&d.dataset.fo){if(d.open)drafts[d.dataset.fo+':fopen']=1;else delete drafts[d.dataset.fo+':fopen']}},true);
 async function setStatus(st,note){if(isMaster())return;try{await api(`agent_status?agent=eq.${encodeURIComponent(me)}`,{method:'PATCH',body:JSON.stringify({state:st,note:(note||'').slice(0,16),updated_at:new Date().toISOString()})})}catch(e){}}
 async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id==card.dataset.t);if(!t)return;const a=btn.dataset.a,d=f=>(drafts[t.id+':'+f]||'').trim(),clr=f=>delete drafts[t.id+':'+f];
   const patch=b=>api(`tasks?id=eq.${t.id}`,{method:'PATCH',body:JSON.stringify(b)});const need=(f,msg)=>{if(!d(f)){toast(msg);btn.disabled=false;return true}};const p=teamOf(t.part);
@@ -754,7 +755,7 @@ async function act(btn){const card=btn.closest('[data-t]'),t=tasks.find(x=>x.id=
     else if(a==='revise'){if(need('fb','무엇을 고칠지 적어 주세요.'))return;await patch({status:'revise',feedback:d('fb')});await post('decision','대표 수정 요청 → 총괄: '+d('fb'),t.id);clr('fb')}
     else if(a==='reject'){if(need('fb','반려 사유를 적어 주세요.'))return;await patch({status:'rejected',feedback:d('fb')});await post('decision','대표 반려: '+d('fb'),t.id);clr('fb')}
     else if(a==='close'){const r=+btn.dataset.r;await patch({status:'closed',rating:r});await post('decision',`대표 평가 ${RATE[r]} · 보관`,t.id)}
-    else if(a==='retitle'){const nt=d('title');if(!nt||nt===t.title){toast('바뀐 내용이 없어요.');btn.disabled=false;return}await patch({title:nt.slice(0,300)});await post('system',`대표가 지시 문구를 고침: ${t.title.slice(0,60)} → ${nt.slice(0,200)}`,t.id);clr('title')}
+    else if(a==='retitle'){const nt=d('title');if(!nt||nt===t.title){toast('바뀐 내용이 없어요.');btn.disabled=false;return}await patch({title:nt.slice(0,300)});await post('system',`대표가 지시 문구를 고침: ${t.title.slice(0,60)} → ${nt.slice(0,200)}`,t.id);clr('title');delete drafts[t.id+':topen']}
     else if(a==='del'){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='한 번 더 누르면 삭제';btn.disabled=false;return}await api(`tasks?id=eq.${t.id}`,{method:'DELETE'})}
     if(document.activeElement)document.activeElement.blur();pend=false;await load();
     toast({follow:'후속 업무를 팀에 배분했어요.',assign:'팀에 배정했어요.',final:'대표님께 최종 보고했어요.',retitle:'지시 문구를 고쳤어요.',cback:'팀으로 되돌렸어요.',start:'작업을 시작했어요.',split:'업무를 나눠 줬어요.',subdone:'내 몫을 제출했어요.',note:'의견을 남겼어요.',submit:FLAT()?'운영총괄에게 올렸어요.':'부서장에게 올렸어요.',dup:'총괄에게 올렸어요.',dback:'팀으로 되돌렸어요.',report:'완료 보고를 올렸어요.',approve:'수락했어요. 팀이 실행합니다.',revise:'수정 요청을 총괄에게 보냈어요.',reject:'반려했어요.',close:'평가하고 보관했어요.',del:'삭제했어요.'}[a]||'완료')}
