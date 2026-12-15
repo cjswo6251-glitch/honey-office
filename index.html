@@ -502,7 +502,7 @@ function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(!(h.g
   let old=null;try{old=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
   cfg={u:h.get('u').replace(/\/$/,''),a:h.get('a'),k:h.get('k'),m:h.get('m')||'',c:h.get('c')||''};
   if(old&&old.u===cfg.u&&old.k===cfg.k){cfg.m=cfg.m||old.m||'';cfg.c=cfg.c||old.c||''}  /* 같은 회사면 이 기기에 있던 대표·총괄 키는 지우지 않음 */
-  if(NAMES.includes(h.get('as')))me=h.get('as');else if(!cfg.m)me=cfg.c?COO:PN[0];else me=CEO;save();history.replaceState(null,'',location.pathname+location.search)}
+  if(NAMES.includes(h.get('as')))me=h.get('as');else if(old&&old.u===cfg.u&&old.me&&(NAMES.includes(old.me)||(old.me===CEO&&cfg.m)))me=old.me;else if(!cfg.m)me=cfg.c?COO:PN[0];else me=CEO;cfg.me=me;save();history.replaceState(null,'',location.pathname+location.search)}
 $('#logout').addEventListener('click',()=>{try{localStorage.removeItem(CK)}catch(e){}clearInterval(poll);cfg=null;showSetup()});
 
 /* ---------- Supabase REST ---------- */
@@ -724,7 +724,7 @@ function start(){$('#setup').classList.add('hidden');$('#app').classList.remove(
   teams=teams.length?teams:DEF;depts=depts.length?depts:DDEF;renderInvite();renderAll();load();clearInterval(poll);poll=setInterval(load,8000)}
 
 /* ---------- 동작 ---------- */
-$('#as').addEventListener('change',e=>{me=e.target.value;orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
+$('#as').addEventListener('change',e=>{me=e.target.value;if(cfg){cfg.me=me;save()}orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)drafts[k]=e.target.value});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.tt){if(d.open)drafts[d.dataset.tt+':topen']=1;else delete drafts[d.dataset.tt+':topen']}if(d.dataset&&d.dataset.fo){if(d.open)drafts[d.dataset.fo+':fopen']=1;else delete drafts[d.dataset.fo+':fopen']}},true);
@@ -893,6 +893,8 @@ const _ops=renderOps;renderOps=function(){_ops();q('#ops')&&q('#ops').classList.
 /* ---------- 시작 ---------- */
 readHash();
 if(!cfg){try{cfg=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}}
+/* 새로고침해도 '지금 보는 사람' 유지(12/15 키링 제보) */
+if(cfg&&me===CEO&&cfg.me&&(NAMES.includes(cfg.me)||(cfg.me===CEO&&cfg.m)))me=cfg.me;
 if(cfg&&!cfg.m&&me===CEO)me=cfg.c?COO:PN[0];
 if(cfg)start();else showSetup();
 }
