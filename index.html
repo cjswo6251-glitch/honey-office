@@ -709,19 +709,35 @@ function renderAll(){$('#hello').textContent=hello();renderOrg();renderStats();r
 
 /* ---------- 불러오기 ---------- */
 const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea[data-k],select[data-k],textarea[data-apt]')};
-async function load(){if(busy||!cfg)return;busy=true;
-  try{const [m,t,sb,s,p,dp,l,c]=await Promise.all([api('messages?select=*&order=id.desc&limit=800'),api('tasks?select=*&order=id.desc&limit=400'),api('subtasks?select=*&order=id&limit=1500'),api('agent_status?select=*'),api('parts?select=*&order=sort'),api('depts?select=*&order=sort'),api('task_log?select=*&order=id.desc&limit=3000'),api('company?select=name')]);
-    msgs=m.reverse();tasks=t;subs=sb;stat=s;teams=p.length?p:DEF;depts=dp.length?dp:DDEF;logs=l;if(c[0])co=c[0].name;
+/* 데이터 아끼기(12/17 Supabase 이그레스 초과): 처음 한 번만 전체, 그다음은 새 메시지만.
+   새 메시지가 있거나 5분마다만 작업판 등 나머지를 다시 받음. 탭이 안 보일 땐 5분에 한 번만. */
+let fullAt=0,lastPoll=0;
+async function load(force){if(busy||!cfg)return;
+  const now=Date.now();if(force===undefined)fullAt=0;/* 버튼 동작 뒤에는 작업판도 바로 새로 받음 */
+  if(force==='poll'&&document.hidden&&now-lastPoll<300000)return;
+  busy=true;lastPoll=now;
+  try{const first=!msgs.length||force===true;
+    let m=[],newMsg=false;
+    if(first){m=await api('messages?select=*&order=id.desc&limit=800');msgs=m.reverse();newMsg=true}
+    else{m=await api(`messages?select=*&id=gt.${lastId}&order=id.asc&limit=200`);if(m.length){msgs=msgs.concat(m).slice(-1200);newMsg=true}}
+    const s=await api('agent_status?select=*');stat=s;
+    let refreshed=false;
+    if(first||newMsg||now-fullAt>300000){refreshed=true;
+      const [t,sb,p,dp,l,c]=await Promise.all([api('tasks?select=*&order=id.desc&limit=400'),api('subtasks?select=*&order=id&limit=1500'),api('parts?select=*&order=sort'),api('depts?select=*&order=sort'),api('task_log?select=*&order=id.desc&limit=3000'),api('company?select=name')]);
+      tasks=t;subs=sb;teams=p.length?p:DEF;depts=dp.length?dp:DDEF;logs=l;if(c[0])co=c[0].name;fullAt=now;
+      if(!dp.length){$('#sync').textContent='⚠ DB가 비어 있어요: 키가 SQL과 다르거나 SQL이 끝까지 안 돌았어요';$('#sync').style.cssText='background:#d23b24;color:#fff';busy=false;return}
+    }
     const nid=msgs.length?msgs[msgs.length-1].id:0;if(lastId&&nid>lastId&&document.hidden){const n=msgs.filter(x=>x.id>lastId&&x.sender!==me).length;if(n)document.title=`(${n}) ${co}`}lastId=nid;
-    if(typing()){pend=true;renderOrg();renderStats();renderChat();renderEval()}else{pend=false;renderAll()}
-    if(!dp.length){$('#sync').textContent='⚠ DB가 비어 있어요: 키가 SQL과 다르거나 SQL이 끝까지 안 돌았어요';$('#sync').style.cssText='background:#d23b24;color:#fff'}else{$('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`;$('#sync').style.cssText=''}}
+    if(first||newMsg||refreshed){if(typing()){pend=true;renderOrg();renderStats();renderChat();renderEval()}else{pend=false;renderAll()}}
+    $('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`;$('#sync').style.cssText=''}
   catch(e){$('#sync').textContent='연결 문제: '+e.message.slice(0,60)}busy=false}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load('poll')});
 let pressing=0;document.addEventListener('pointerdown',e=>{if(e.target.closest('button'))pressing=Date.now()},true);
 document.addEventListener('focusout',()=>setTimeout(function chk(){if(Date.now()-pressing<600){setTimeout(chk,300);return}if(pend&&!typing()){pend=false;renderAll()}},50));
 window.addEventListener('focus',()=>document.title=co);
 function start(){$('#setup').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#as').innerHTML=(cfg.m?[CEO]:[]).concat(NAMES).map(n=>`<option value="${n}"${n===me?' selected':''}>${n===CEO?'대표(마스터)':n===COO?'클로드 · 운영총괄':n+' · 직원'}</option>`).join('');
-  teams=teams.length?teams:DEF;depts=depts.length?depts:DDEF;renderInvite();renderAll();load();clearInterval(poll);poll=setInterval(load,8000)}
+  teams=teams.length?teams:DEF;depts=depts.length?depts:DDEF;renderInvite();renderAll();load(true);clearInterval(poll);poll=setInterval(()=>load('poll'),15000)}
 
 /* ---------- 동작 ---------- */
 $('#as').addEventListener('change',e=>{me=e.target.value;if(cfg){cfg.me=me;save()}orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
