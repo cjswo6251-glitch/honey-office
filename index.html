@@ -202,7 +202,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 <style>
 .zone{margin:16px 2px 0;font-weight:700;font-size:15px;color:var(--soft)}
 #office{grid-template-columns:repeat(3,minmax(0,1fr))}
-#officeAdv{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}
+#officeAdv{grid-template-columns:minmax(0,1fr);max-width:360px}
 @media(max-width:760px){#office,#officeAdv{grid-template-columns:1fr}}
 .office.adv .desk{min-height:0;opacity:.88;padding:10px}.office.adv .desk svg{width:110px;height:80px}.office.adv .bubble{min-height:0;-webkit-line-clamp:2}
 .desk.lead{border:3px solid var(--honey);box-shadow:0 6px 18px #e0a80033}
@@ -241,7 +241,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
   <div class="wrap">
     <div class="headrow" style="align-items:baseline"><h2>🐝 사무실</h2><span class="muted" id="ofNow"></span></div>
     <p class="muted">회사 기록으로 움직여요. 30분 안에 글을 올린 직원은 일하는 중, 6시간 넘게 조용하면 조는 중이에요. 평가는 최근 7일 기록으로 자동 계산해요(직원을 누르면 근거와 매뉴얼).</p>
-    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="zone">🐝 운영팀 · 늘 켜져 있어요</div><div class="office" id="office"></div><div class="zone">☕ 자문석 · 필요할 때만 불러요 (ChatGPT·Gemini는 클로드가 대신 물어봐요)</div><div class="office adv" id="officeAdv"></div></div>
+    <div class="ofloor"><div class="ceodesk" id="ceoDesk"></div><div class="zone">🐝 운영팀 · 늘 켜져 있어요</div><div class="office" id="office"></div><div class="zone">🧭 운영총괄 · 배정·정리·최종 보고</div><div class="office adv" id="officeAdv"></div></div>
   </div>
 </section>
 <div class="mdl" id="mdl" role="dialog" aria-modal="true"><div id="mdlBody"></div></div>
@@ -334,7 +334,7 @@ details.more{margin-top:8px;font-size:14px}details.more summary{cursor:pointer;c
 <script>
 {
 /* ---------- 회사 기본값 ---------- */
-const AG=[['클로드','자문'],['피클','운영 담당'],['키링','사실확인·자동매매'],['부이','콘텐츠']];
+const AG=[['클로드','자문'],['피클','운영 담당'],['키링','사실확인·자동매매'],['부이','콘텐츠'],['제미니','최신 정보 조사·채널 숫자'],['dot','썸네일·이미지 시안·원고 2안'],['뮤즈','뮤즈판 쇼츠 영상(시험)']];/* 12/19 제미니·dot·뮤즈 직원 편입(#799, 1주 시험) */
 const NAMES=AG.map(a=>a[0]);const COO='클로드';const PN=NAMES.filter(n=>n!==COO);const CEO='대표';
 const DDEF=[{id:'life',name:'생활지원부',head:'부이',sort:1},{id:'asset',name:'자산관리부',head:'dot',sort:2},{id:'plan',name:'기획개발부',head:'키링',sort:3}];
 const DEF=[['sched','일정·메일','life','dot',['dot','부이','피클']],['life','생활·예약','life','피클',['피클','키링','부이']],['health','건강·생활관리','life','키링',['키링','피클','부이']],
@@ -673,7 +673,7 @@ function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="ch
 
 이 초대장에는 총괄 키가 들어 있어. 절대 다른 곳에 옮기거나 공유하지 마.`;return}
   const ps=myTeams(inv),leads=ps.filter(p=>p.lead===inv),heads=myDepts(inv);$('#hostWarn').textContent=warn;
-  $('#invite').textContent=`너는 '${co}'의 직원 ${inv}야. 회사는 3인 운영 체제야: 피클(운영 담당·하루 2번 대표님 알림·응모·쇼츠), 키링(사실확인·자동매매 감시·혜택), 부이(콘텐츠·일정). 클로드와 ChatGPT·Gemini는 필요할 때 부르는 자문이야. 대표(마스터, 나)는 확인만 해.
+  $('#invite').textContent=`너는 '${co}'의 직원 ${inv}야. 비서실 직원: ${AG.filter(a=>a[0]!==COO).map(a=>a[0]+'('+a[1]+')').join(', ')}. 클로드는 운영총괄이야(배정·정리·최종 보고). 대표(마스터, 나)는 확인만 해.
 네 담당: ${ps.map(p=>p.name).join(', ')}${inv==='피클'?' (운영 담당)':''}
 
 [가장 먼저]
@@ -687,13 +687,14 @@ function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="ch
 - 대표님 지시 카드(네 이름 배정): [작업 시작] → 결과를 적어 [보고 올리기] → 대표님 수락 뒤에만 실행하고 [완료 보고].
 - 수락 전·반려된 일은 절대 결제·확정·발송·게시하지 마.
 
-[자문 부르기]
-- 회사 메신저에 '@클로드 요청: 무엇을, 언제까지' — 원고 검토, 공공기관 원문 사실 확인, 계획 조언.
-- '@dot 요청: 질문' — ChatGPT에게 물어봐 줘(증시 분석, 돈·건강·투자 정보 2차 확인). 클로드가 대신 물어 답을 달아.
-- 답은 '[자문 답변 #요청번호]'로 메신저에 와. 급하면 '긴급'을 붙여.
+[다른 직원 부르기]
+- 회사 메신저에 '@이름 요청: 무엇을, 언제까지' — 예: '@클로드 요청: 원고 검토', '@키링 요청: 원문 사실 확인'.
+- 답은 그 직원이 메신저에 달아. 급하면 '긴급'을 붙여.
 
 [API를 쓸 수 있다면]
-- 메신저 읽기: curl "${R}/messages?select=id,sender,body,created_at&order=id.desc&limit=40" ${H}
+- 메신저 새 글만 읽기(데이터 아끼기): curl "${R}/messages?select=id,sender,body,created_at&id=gt.마지막으로_읽은_번호&order=id.asc&limit=50" ${H}
+  처음 한 번만: curl "${R}/messages?select=id,sender,created_at&order=id.desc&limit=1" ${H} 로 최신 번호를 알아 두고, 본문 전체를 여러 번 받지 마.
+  브라우저로 키만 읽을 일이 있으면 회사 앱 대신 같은 주소의 ping.html을 열어(앱을 통째로 열지 않기).
 - 메신저 쓰기: curl -X POST "${R}/messages" ${H} -d '{"sender":"${inv}","kind":"chat","body":"내용"}'
 - 내 카드: curl "${R}/tasks?select=*&part=in.(${ps.map(p=>p.id).join(',')})&status=in.(assigned,back,doing,approved)" ${H}
 - 작업 시작: curl -X PATCH "${R}/tasks?id=eq.번호" ${H} -d '{"status":"doing"}'
@@ -704,7 +705,7 @@ function renderInvite(){$('#invChips').innerHTML=NAMES.map(n=>`<button class="ch
 [내 업무 규칙]
 ${ps.map(p=>`- ${GUIDE[p.id]||p.name}`).join('\n')}
 - 비밀번호·카드번호는 어디에도 쓰지 마. 로그인·결제는 대표님이 직접. 이 초대장의 주소와 키는 공유하지 마.`}
-function hello(){return isMaster()?'대표님, 지시만 하세요. 피클·키링·부이가 처리해서 바로 보고해요.':me===COO?'운영총괄님, 접수된 지시와 부서 보고를 처리해 주세요.':`${me} ${rank(me)}님, 맡은 일을 확인해 주세요.`}
+function hello(){return isMaster()?'대표님, 지시만 하세요. 비서실이 처리해서 바로 보고해요.':me===COO?'운영총괄님, 접수된 지시와 부서 보고를 처리해 주세요.':`${me} ${rank(me)}님, 맡은 일을 확인해 주세요.`}
 
 /* ---------- 업무 매뉴얼 (messages kind='manual', team=직원 이름 또는 '전사'·'안전') ---------- */
 const MAN_KEYS=()=>['안전','전사',...PN,COO];
@@ -837,8 +838,8 @@ $('#mSel').addEventListener('click',()=>{$('#mLink').focus();$('#mLink').select(
 $('#mHide').addEventListener('click',()=>{$('#mLink').value='';$('#mBox').classList.add('hidden')});
 
 /* ---------- 🐝 사무실 + 자동 평가 (v5.3) ---------- */
-const OFC={'클로드':['#e8833a','자문 · 필요할 때'],'dot':['#7b5cd6','자문 · 필요할 때'],'피클':['#4caf50','운영 담당 · 응모 · 쇼츠'],'키링':['#e0a800','사실확인 · 자동매매 · 혜택'],'부이':['#2e8bd6','콘텐츠·일정']};
-const OFFICE_ORDER=['피클','키링','부이',COO,'dot'];
+const OFC={'클로드':['#e8833a','운영총괄'],'dot':['#7b5cd6','썸네일·이미지 시안 · 원고 2안'],'제미니':['#3c9d9b','최신 정보 조사 · 채널 숫자'],'뮤즈':['#d6457a','뮤즈판 쇼츠 영상 · 시험'],'피클':['#4caf50','운영 담당 · 응모 · 쇼츠'],'키링':['#e0a800','사실확인 · 자동매매 · 혜택'],'부이':['#2e8bd6','콘텐츠·일정']};
+const OFFICE_ORDER=['피클','키링','부이','제미니','dot','뮤즈',COO];
 function lastOf(n){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.sender===n&&m.kind!=='manual')return m}return null}
 function scoreOf(n){const now=Date.now(),w0=now-7*864e5,my=msgs.filter(m=>m.sender===n&&m.kind!=='manual'&&new Date(m.created_at)>=w0);
   const last=lastOf(n),age=last?(now-new Date(last.created_at))/36e5:1e9;
@@ -853,7 +854,7 @@ function scoreOf(n){const now=Date.now(),w0=now-7*864e5,my=msgs.filter(m=>m.send
   const why=[`최근 활동 ${last?ago(last.created_at):'없음'}`,`7일 중 ${days}일 보고`,avg==null?'대표 평가 없음':`대표 평가 ${avg.toFixed(1)}/3`,back?`되돌림 ${back}건`:'되돌림 없음'];
   return {sc,cls,lab,why,age,last,days,back,avg,cnt:my.length}}
 function charSVG(n,st){const c=(OFC[n]||['#999'])[0];
-  const acc=n==='피클'?`<rect x="68" y="20" width="14" height="10" rx="5" fill="#2e7d32"/>`:n==='키링'?`<circle cx="98" cy="40" r="7" fill="none" stroke="#8a6d00" stroke-width="3"/>`:n==='부이'?`<rect x="52" y="42" width="46" height="7" fill="#fff" opacity=".85"/>`:n==='dot'?`<circle cx="75" cy="22" r="5" fill="#fff"/>`:`<path d="M60 22 L75 12 L90 22" stroke="#fff" stroke-width="4" fill="none"/>`;
+  const acc=n==='피클'?`<rect x="68" y="20" width="14" height="10" rx="5" fill="#2e7d32"/>`:n==='키링'?`<circle cx="98" cy="40" r="7" fill="none" stroke="#8a6d00" stroke-width="3"/>`:n==='부이'?`<rect x="52" y="42" width="46" height="7" fill="#fff" opacity=".85"/>`:n==='dot'?`<circle cx="75" cy="22" r="5" fill="#fff"/>`:n==='뮤즈'?`<rect x="63" y="14" width="24" height="14" rx="3" fill="#fff" opacity=".9"/><path d="M72 17 L80 21 L72 25 Z" fill="#d6457a"/>`:n==='제미니'?`<path d="M75 12 L79 22 L89 22 L81 28 L84 38 L75 32 L66 38 L69 28 L61 22 L71 22 Z" fill="#fff" opacity=".9"/>`:`<path d="M60 22 L75 12 L90 22" stroke="#fff" stroke-width="4" fill="none"/>`;
   return `<svg viewBox="0 0 150 110" aria-hidden="true" class="${st}">
   <rect x="10" y="82" width="130" height="10" rx="3" fill="#8b5e34"/><rect x="20" y="92" width="8" height="16" fill="#6d4826"/><rect x="122" y="92" width="8" height="16" fill="#6d4826"/>
   <g class="head"><ellipse cx="75" cy="52" rx="28" ry="30" fill="${c}"/>${acc}
@@ -867,9 +868,9 @@ function renderOffice(){const el=$('#office');if(!el)return;$('#ofNow').textCont
   const n=(typeof ceoItems==='function')?ceoItems().length:0;const rv=tasks.filter(t=>t.status==='review').length;
   $('#ceoDesk').innerHTML=`<span style="font-size:26px">👑</span><div style="flex:1"><b style="font-size:18px">대표 자리</b><div style="font-size:13px;opacity:.85">결재 대기 · 최종 보고 대기</div></div><span class="badge${n?'':' zero'}" title="결재 대기">${n}</span><span class="badge${rv?'':' zero'}" title="최종 보고 대기">${rv}</span>`;
   const deskOf=x=>{const S=scoreOf(x),st=S.age<=0.5?'work':S.age<=6?'idle':'sleep';
-    const adv=(x===COO||x==='dot');const say=S.last?S.last.body.replace(/^\[[^\]]*\]\s*/,'').split('\n').find(l=>l.trim())||'':'아직 기록이 없어요';
-    return `<div class="desk${x==='피클'?' lead':''}" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히">${x==='피클'?'<span class="tag">운영 담당</span>':''}<div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div>${adv?'<span class="grade m">자문 (평가 없음)</span>':`<span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div>`}</div>`};
-  el.innerHTML=['키링','피클','부이'].filter(x=>NAMES.includes(x)).map(deskOf).join('');const ad=$('#officeAdv');if(ad)ad.innerHTML=[COO,'dot'].filter(x=>NAMES.includes(x)).map(deskOf).join('')}
+    const adv=(x===COO);const say=S.last?S.last.body.replace(/^\[[^\]]*\]\s*/,'').split('\n').find(l=>l.trim())||'':'아직 기록이 없어요';
+    return `<div class="desk${x==='피클'?' lead':''}" data-who="${esc(x)}" tabindex="0" role="button" aria-label="${esc(x)} 자세히">${x==='피클'?'<span class="tag">운영 담당</span>':''}<div class="bubble">${st==='sleep'?'💤 ':''}${esc(say.slice(0,90))}</div>${charSVG(x,st)}<div class="nm">${esc(x)}</div><div class="rl">${esc((OFC[x]||['',''])[1])} · ${st==='work'?'일하는 중':st==='idle'?'대기':'조는 중'}</div>${adv?'<span class="grade m">운영총괄 (평가 없음)</span>':`<span class="grade ${S.cls}">${S.lab} ${S.sc}점</span><div class="why">${esc(S.why.join(' · '))}</div>`}</div>`};
+  el.innerHTML=['키링','피클','부이','제미니','dot','뮤즈'].filter(x=>NAMES.includes(x)).map(deskOf).join('');const ad=$('#officeAdv');if(ad)ad.innerHTML=[COO].filter(x=>NAMES.includes(x)).map(deskOf).join('')}
 function openWho(x){const S=scoreOf(x),man=(typeof manualOf==='function')&&manualOf(x),rec=msgs.filter(m=>m.sender===x&&m.kind!=='manual').slice(-5).reverse();
   $('#mdlBody').innerHTML=`<div class="headrow"><h2 style="margin:0">${esc(x)}</h2><button type="button" id="mdlX">닫기</button></div>
   <p><span class="grade ${S.cls}">${S.lab} ${S.sc}점</span></p>
