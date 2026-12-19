@@ -872,10 +872,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mdl').classList.
 setInterval(()=>{if(document.body.dataset.cur==='office')renderOffice()},60000);
 /* ---------- 탭 보기 (v5.3) ---------- */
 (function(){
-const TABS=[['office','🐝 사무실'],['home','🏠 오늘'],['chat','💬 메신저'],['board','📋 작업판'],['man','📖 매뉴얼'],['rep','📊 조회·평가'],['org','🏢 조직'],['set','⚙️ 설정·초대장']];
+const TABS=[['office','🐝 사무실'],['home','🏠 오늘'],['chat','💬 메신저'],['man','📖 매뉴얼'],['rep','📊 조회·평가'],['org','🏢 조직'],['set','⚙️ 설정·초대장']];
 const q=s=>document.querySelector(s),sec=h=>[...document.querySelectorAll('section.band')].find(x=>{const e=x.querySelector('h2');return e&&e.textContent.trim().startsWith(h)});
 let cur='office';try{cur=localStorage.getItem('honey-tab')||'office'}catch(e){}
 if(location.hash.length>1&&TABS.some(t=>t[0]===location.hash.slice(1)))cur=location.hash.slice(1);
+if(!TABS.some(t=>t[0]===cur))cur='office';/* 12/19 작업판 탭 숨김: 예전에 보던 탭이 없으면 사무실로 */
 let chatF='all';
 function tag(){
   const set=(el,t)=>{if(el&&!el.dataset.tab)el.dataset.tab=t};
@@ -885,16 +886,37 @@ function tag(){
   const ms=sec('사내 메신저');if(ms&&!q('#setSec')){const inv=q('#invite')?.closest('div');const s2=document.createElement('section');s2.className='band';s2.id='setSec';s2.dataset.tab='set';const w=document.createElement('div');w.className='wrap';s2.appendChild(w);if(inv)w.appendChild(inv);ms.after(s2);ms.querySelector('.two2')?.classList.remove('two2');set(ms,'chat')}
   // 대표님께 모아보기 + 거르기
   const chat=q('#chat');if(chat&&!q('#cfilt')){const f=document.createElement('div');f.className='cfilt';f.id='cfilt';chat.before(f);const box=document.createElement('div');box.id='ceoBox';const home=sec('오늘 브리핑')||q('#orderSec');const hs=document.createElement('section');hs.className='band';hs.dataset.tab='home';const hw=document.createElement('div');hw.className='wrap';hw.innerHTML='<h2>결재 대기 <span class="muted" style="font-family:inherit;font-size:16px">대표님이 확인·결정할 것 · 최근 7일</span></h2>';hw.appendChild(box);hs.appendChild(hw);const top=q('#orderSec');(top||home).before(hs)}
+  if(!q('#handBox')&&q('#ceoBox')){const hs2=document.createElement('section');hs2.className='band';hs2.dataset.tab='home';hs2.innerHTML='<div class="wrap"><h2>인수인계 현황 <span class="muted" style="font-family:inherit;font-size:16px">[인계] 꼬리표 기준 · 지난 3일~앞으로 7일 발행분</span></h2><div id="handBox"></div></div>';q('#ceoBox').closest('section').after(hs2)}
 }
 function bar(){let b=q('#tabs');if(!b){b=document.createElement('nav');b.id='tabs';b.className='tabs';b.setAttribute('aria-label','화면 고르기');const hd=q('header.top');hd&&hd.after(b);
   b.addEventListener('click',e=>{const x=e.target.closest('button[data-go]');if(!x)return;go(x.dataset.go)})}
   const ceoN=ceoItems().length;
   b.innerHTML=TABS.map(([k,n])=>`<button data-go="${k}" class="${k===cur?'on':''}">${n}${k==='home'&&ceoN?`<span class="n">${ceoN}</span>`:''}</button>`).join('')}
 function go(k){cur=k;try{localStorage.setItem('honey-tab',k)}catch(e){}history.replaceState(null,'','#'+k);document.body.dataset.cur=k;bar();window.scrollTo({top:0});if(k==='chat'){const c=q('#chat');if(c)c.scrollTop=c.scrollHeight}}
-const APV=/\[결재 요청\]|\[운영총괄 → 대표|대표님[^\n]{0,10}(확인|승인|답변|결정|선택)\s*(이\s*)?(대기|필요|부탁)/;
+/* 12/19: 글이 [결재 요청]으로 시작할 때만 결재 대기(앞의 @이름 호출은 건너뜀) */
+const APV=/^\s*(@\S+\s+)*\[결재 요청\]/;
 function apvDone(){const d=new Set();(typeof msgs!=='undefined'?msgs:[]).forEach(m=>{const r=/\[(결재 처리|대표님 답변) #(\d+)\]/g;let x;while((x=r.exec(m.body)))d.add(+x[2])});return d}
 function ceoItems(){const t0=Date.now()-7*864e5,d=apvDone();return (typeof msgs!=='undefined'?msgs:[]).filter(m=>m.kind!=='manual'&&m.sender!==CEO&&new Date(m.created_at)>=t0&&!d.has(m.id)&&APV.test(m.body))}
 window.ceoItems=ceoItems;
+/* 12/19 인수인계 현황: [인계 MM/DD 종류 · 단계 완료|막힘] 꼬리표(#697)를 읽어 단계별로 보여 줌. 꼬리표 없으면 ⬜(추측 금지) */
+const HSTEP={'쇼츠·블로그':['원고','확인','음성','제작','업로드'],'롱폼':['원고','확인','음성','제작','대표확인','업로드'],'클립':['준비','업로드']};
+function handKind(k){k=k.replace(/\s/g,'');if(/롱폼/.test(k))return '롱폼';if(/클립/.test(k))return '클립';if(/쇼츠|블로그/.test(k))return '쇼츠·블로그';return null}
+function handItems(){const now=new Date(),map={};
+  /* 꼬리표는 첫 줄 맨 앞(@이름 호출 뒤)만 읽음: 본문 속 '확정본에 [인계…]를 답니다' 같은 예고는 무시 */
+  (typeof msgs!=='undefined'?msgs:[]).forEach(m=>{if(m.kind==='manual')return;const first=(String(m.body||'').split('\n').find(l=>l.trim())||'');const x=/^\s*(?:@\S+\s+)*\[인계\s+(\d{1,2})\/(\d{1,2})\s+([^\]]+?)\s+·\s+(원고|확인|음성|제작|대표확인|업로드|준비)\s*(완료|막힘)\s*\]/.exec(first);
+    if(x){x.index=m.body.indexOf(x[0].trim());const kind=handKind(x[3]);if(!kind||!HSTEP[kind].includes(x[4]))return;const mo=+x[1],d=+x[2];let y=now.getFullYear();if(mo-(now.getMonth()+1)>6)y--;else if((now.getMonth()+1)-mo>6)y++;
+      const key=`${y}-${mo}-${d}|${kind}`,it=map[key]||(map[key]={date:new Date(y,mo-1,d),mo,d,kind,st:{}});
+      const after=(m.body.slice(x.index+x[0].trim().length).split('\n').find(l=>l.trim())||'').trim().slice(0,80);
+      const old=it.st[x[4]];if(!old||old.id<m.id)it.st[x[4]]={s:x[5],id:m.id,who:m.sender,why:x[5]==='막힘'?after:''}}});
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Object.values(map).filter(it=>it.date>=new Date(t0-3*864e5)&&it.date<=new Date(+t0+7*864e5)).sort((a,b)=>a.date-b.date||a.kind.localeCompare(b.kind)).map(it=>{
+    const steps=HSTEP[it.kind];let nextDone=false;const past=it.date<t0;
+    it.cells=steps.map((s,i)=>{const v=it.st[s];if(v&&v.s==='완료')return {s,ic:'✅',v};if(v&&v.s==='막힘')return {s,ic:'⛔',v,bad:1};
+      const prevOk=i===0||(it.st[steps[i-1]]&&it.st[steps[i-1]].s==='완료');if(past)return {s,ic:'⚠️',bad:1};if(prevOk&&!nextDone){nextDone=true;return {s,ic:'⏳'}}return {s,ic:'⬜'}});
+    it.bad=it.cells.some(c=>c.bad);return it})}
+window.handItems=handItems;
+function renderHand(){const box=q('#handBox');if(!box)return;const it=handItems(),W='일월화수목금토',bad=it.filter(x=>x.bad).length;
+  box.innerHTML=(bad?`<p class="hand-alert">막힌 일 ${bad}건 (⛔ 막힘 · ⚠️ 발행일 지남)</p>`:'')+(it.length?`<ul class="hand" style="list-style:none">${it.map(x=>`<li class="${x.bad?'bad':''}"><b>${x.mo}/${x.d}(${W[x.date.getDay()]}) ${esc(x.kind)}</b><div class="steps">${x.cells.map(c=>`<span class="st${c.bad?' bad':''}" title="${c.v?esc('#'+c.v.id+' '+c.v.who):''}">${c.ic} ${esc(c.s)}</span>`).join('<span class="ar">→</span>')}</div>${x.cells.filter(c=>c.v&&c.v.why).map(c=>`<div class="why">⛔ ${esc(c.s)}: ${esc(c.v.why)} <span class="muted">#${c.v.id}</span></div>`).join('')}</li>`).join('')}</ul>`:'<p class="muted">지난 3일~앞으로 7일 발행분에 [인계] 꼬리표가 아직 없어요.</p>')+'<p class="muted" style="font-size:13px;margin-top:6px">✅ 완료 · ⏳ 다음 차례 · ⬜ 아직 · ⛔ 막힘 · ⚠️ 발행일 지남. 꼬리표가 없는 단계는 ⬜로 둡니다.</p>'}
 function renderCeo(){const box=q('#ceoBox');if(!box)return;const it=ceoItems().slice(-20).reverse(),M=isMaster();
   box.innerHTML=it.length?`<ul class="ceo-box" style="list-style:none">${it.map(m=>`<li data-ap="${m.id}"><b>#${m.id} ${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="clamp">${esc(m.body)}</div>${M?`<textarea data-apt="${m.id}" rows="2" placeholder="답장(선택): 예) 승인 / 보류 / 이렇게 고쳐줘"></textarea><div class="acts"><button class="pri" data-apok="${m.id}">승인</button><button data-apre="${m.id}">답장 보내기</button><button data-apx="${m.id}">확인만(목록에서 빼기)</button></div>`:''}</li>`).join('')}</ul>`:'<p class="muted">지금 대표님이 결재할 것이 없어요.</p>'}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-apok],[data-apre],[data-apx]');if(!b||!isMaster())return;
@@ -906,7 +928,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('#cfilt button[da
   const cl=e.target.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   const card=e.target.closest('body.tabbed .col .card:not(.open)');if(card&&!e.target.closest('button,textarea,select,input')){card.classList.add('open');return}});
 const _chat=renderChat;renderChat=function(){const all=msgs;try{if(chatF!=='all'){msgs=all.filter(m=>chatF==='ceo'?(APV.test(m.body)||/\[대표님께\]/.test(m.body)):m.sender===chatF)}_chat()}finally{msgs=all}};
-const _all=renderAll;renderAll=function(){_all();tag();renderCeo();renderOffice();renderFilt();bar();
+const _all=renderAll;renderAll=function(){_all();tag();renderCeo();renderHand();renderOffice();renderFilt();bar();
   document.querySelectorAll('#manuals .body,#daily .body,#briefBox .brief>div:last-child').forEach(b=>{if(b.scrollHeight>220&&!b.dataset.c){b.dataset.c=1;b.classList.add('clamp')}});
   document.body.classList.add('tabbed');document.body.dataset.cur=cur};
 const _ops=renderOps;renderOps=function(){_ops();q('#ops')&&q('#ops').classList.remove('hidden')};
@@ -961,6 +983,10 @@ body.tabbed .col .card:not(.open) h4::after{content:' ▾';color:var(--soft);fon
 body.tabbed .chat{height:min(68vh,760px)}
 .cfilt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ceo-box{border:2px solid #c0392b;border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--panel)}
+.hand{border:2px solid var(--line);border-radius:14px;padding:6px 14px;margin-top:12px;background:var(--panel)}
+.hand li{border-bottom:1px solid var(--line);padding:8px 0}.hand li:last-child{border-bottom:0}.hand li.bad{border-left:4px solid #c0392b;padding-left:10px}
+.hand .steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.hand .st{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:14px;white-space:nowrap}.hand .st.bad{border-color:#c0392b;background:#c0392b;color:#fff;font-weight:700}.hand .ar{color:var(--soft)}
+.hand .why{color:#c0392b;font-size:14px;margin-top:4px}.hand-alert{margin-top:10px;font-weight:700;color:#fff;background:#c0392b;border-radius:10px;padding:6px 12px;display:inline-block}
 .ceo-box textarea{width:100%;margin-top:6px}.ceo-box li{border-bottom:1px solid var(--line);padding-bottom:8px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:1100px){body.tabbed[data-cur="man"] #manuals,body.tabbed[data-cur="rep"] #daily{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
