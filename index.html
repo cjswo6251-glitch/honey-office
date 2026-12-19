@@ -511,7 +511,7 @@ function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(!(h.g
   cfg={u:h.get('u').replace(/\/$/,''),a:h.get('a'),k:h.get('k'),m:h.get('m')||'',c:h.get('c')||''};
   if(old&&old.u===cfg.u&&old.k===cfg.k){cfg.m=cfg.m||old.m||'';cfg.c=cfg.c||old.c||''}  /* 같은 회사면 이 기기에 있던 대표·총괄 키는 지우지 않음 */
   if(NAMES.includes(h.get('as')))me=h.get('as');else if(old&&old.u===cfg.u&&old.me&&(NAMES.includes(old.me)||(old.me===CEO&&cfg.m)))me=old.me;else if(!cfg.m)me=cfg.c?COO:PN[0];else me=CEO;cfg.me=me;save();history.replaceState(null,'',location.pathname+location.search)}
-$('#logout').addEventListener('click',()=>{try{localStorage.removeItem(CK)}catch(e){}clearInterval(poll);cfg=null;showSetup()});
+$('#logout').addEventListener('click',()=>{try{localStorage.removeItem(MK());localStorage.removeItem(CK)}catch(e){}clearInterval(poll);cfg=null;showSetup()});
 
 /* ---------- Supabase REST ---------- */
 async function api(path,opt={}){const h={apikey:cfg.a,'x-room-key':cfg.k,'Content-Type':'application/json',Prefer:'return=representation'};if(/^eyJ/.test(cfg.a))h.Authorization='Bearer '+cfg.a;if(cfg.m&&me===CEO)h['x-master-key']=cfg.m;if(cfg.c&&me===COO)h['x-chief-key']=cfg.c;
@@ -719,18 +719,27 @@ function renderAll(){$('#hello').textContent=hello();renderOrg();renderStats();r
 const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea[data-k],select[data-k],textarea[data-apt]')};
 /* 데이터 아끼기(12/17 Supabase 이그레스 초과): 처음 한 번만 전체, 그다음은 새 메시지만.
    새 메시지가 있거나 5분마다만 작업판 등 나머지를 다시 받음. 탭이 안 보일 땐 5분에 한 번만. */
-let fullAt=0,lastPoll=0;
+let fullAt=0,lastPoll=0,statAt=0;
+/* 12/19 사용량 줄이기: 메시지를 이 기기에 저장해 두고, 다시 열 때는 그 뒤의 새 글만 받음(하루 지나면 한 번 전체) */
+const MK=()=>'honey-msgs:'+(cfg?cfg.u+'|'+cfg.k:'');
+function readCache(){try{const c=JSON.parse(localStorage.getItem(MK())||'null');if(c&&Array.isArray(c.msgs)&&c.msgs.length&&Date.now()-c.at<864e5)return c}catch(e){}return null}
+function saveCache(keepAt){try{const old=keepAt?readCache():null;localStorage.setItem(MK(),JSON.stringify({at:old?old.at:Date.now(),msgs:msgs.slice(-800)}))}catch(e){try{localStorage.removeItem(MK())}catch(_){}}}
 async function load(force){if(busy||!cfg)return;
   const now=Date.now();if(force===undefined)fullAt=0;/* 버튼 동작 뒤에는 작업판도 바로 새로 받음 */
   if(force==='poll'&&document.hidden&&now-lastPoll<300000)return;
   busy=true;lastPoll=now;
   try{const first=!msgs.length||force===true;
     let m=[],newMsg=false;
-    if(first){m=await api('messages?select=*&order=id.desc&limit=800');msgs=m.reverse();newMsg=true}
-    else{m=await api(`messages?select=*&id=gt.${lastId}&order=id.asc&limit=200`);if(m.length){msgs=msgs.concat(m).slice(-1200);newMsg=true}}
-    const s=await api('agent_status?select=*');stat=s;
+    const cache=first?readCache():null;
+    if(first&&cache){const top=cache.msgs[cache.msgs.length-1].id;m=await api(`messages?select=*&id=gt.${top}&order=id.asc&limit=200`);
+      if(m.length<200){msgs=cache.msgs.concat(m).slice(-1200);newMsg=true;if(m.length)saveCache(true)}else{m=null}}
+    if(first&&!(cache&&m)){m=await api('messages?select=*&order=id.desc&limit=800');msgs=m.reverse();newMsg=true;saveCache(false)}
+    else if(!first){m=await api(`messages?select=*&id=gt.${lastId}&order=id.asc&limit=200`);if(m.length){msgs=msgs.concat(m).slice(-1200);newMsg=true;saveCache(true)}}
+    /* 직원 상태는 새 글이 있거나 2분마다만 */
+    if(first||newMsg||now-statAt>120000){stat=await api('agent_status?select=*');statAt=now}
     let refreshed=false;
-    if(first||newMsg||now-fullAt>300000){refreshed=true;
+    /* 작업판·분장·기록은 처음, 버튼 동작 뒤, 30분마다만(새 글마다 받지 않음) */
+    if(first||now-fullAt>1800000){refreshed=true;
       const [t,sb,p,dp,l,c]=await Promise.all([api('tasks?select=*&order=id.desc&limit=400'),api('subtasks?select=*&order=id&limit=1500'),api('parts?select=*&order=sort'),api('depts?select=*&order=sort'),api('task_log?select=*&order=id.desc&limit=3000'),api('company?select=name')]);
       tasks=t;subs=sb;teams=p.length?p:DEF;depts=dp.length?dp:DDEF;logs=l;if(c[0])co=c[0].name;fullAt=now;
       if(!dp.length){$('#sync').textContent='⚠ DB가 비어 있어요: 키가 SQL과 다르거나 SQL이 끝까지 안 돌았어요';$('#sync').style.cssText='background:#d23b24;color:#fff';busy=false;return}
@@ -745,7 +754,7 @@ document.addEventListener('focusout',()=>setTimeout(function chk(){if(Date.now()
 window.addEventListener('focus',()=>document.title=co);
 function start(){$('#setup').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#as').innerHTML=(cfg.m?[CEO]:[]).concat(NAMES).map(n=>`<option value="${n}"${n===me?' selected':''}>${n===CEO?'대표(마스터)':n===COO?'클로드 · 운영총괄':n+' · 직원'}</option>`).join('');
-  teams=teams.length?teams:DEF;depts=depts.length?depts:DDEF;renderInvite();renderAll();load(true);clearInterval(poll);poll=setInterval(()=>load('poll'),15000)}
+  teams=teams.length?teams:DEF;depts=depts.length?depts:DDEF;renderInvite();renderAll();load(true);clearInterval(poll);poll=setInterval(()=>load('poll'),30000)}
 
 /* ---------- 동작 ---------- */
 $('#as').addEventListener('change',e=>{me=e.target.value;if(cfg){cfg.me=me;save()}orgEdit=null;$('#editSec').classList.add('hidden');renderAll()});
