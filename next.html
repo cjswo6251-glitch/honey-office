@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Honey 컴퍼니 · 새 비서실 (미리보기)</title>
+<style>
+/* 새 비서실 앱 미리보기 (2026-12-19 설계안, 대표님 승인). 지금 앱(index.html)은 그대로 두고 따로 시험.
+   탭 4개: 오늘 · 게시판 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음. */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110a);--panel:light-dark(#fff,#22190f);--ink:light-dark(#2a1a08,#f6ead6);--soft:light-dark(#6d5737,#c9b591);--honey:#f2b632;--honey2:light-dark(#fde7a8,#3a2a10);--line:light-dark(#ecdcb8,#3d2e18);--red:light-dark(#c0392b,#ff7a5c);--green:light-dark(#2e7d32,#7fd48a);--wax:light-dark(#fff6dc,#2a1f0f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+h1,h2,h3{line-height:1.2;margin:0}h2{font-size:22px;margin:22px 0 10px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;padding:0 14px;cursor:pointer;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
+input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;min-height:40px}
+textarea{min-height:70px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px;margin:8px 0 4px}
+.muted{color:var(--soft);font-size:14px}.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;max-width:1100px;margin:0 auto}
+header.top h1{font-size:20px}.sync{font-size:13px;color:var(--soft)}
+.preview{background:var(--honey2);border-bottom:1px solid var(--line);padding:8px 16px;font-size:14px;text-align:center}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;max-width:1100px;margin:0 auto;padding:0 16px}
+nav.tabs button{border-color:var(--line)}nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav.tabs .n{display:inline-block;margin-left:6px;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.box{border:1.5px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 14px}
+.box.red{border:2px solid var(--red)}
+ul.list{list-style:none;margin:0;padding:0}ul.list>li{border-bottom:1px solid var(--line);padding:9px 0}ul.list>li:last-child{border-bottom:0}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
+.clamp{max-height:7.5em;overflow:hidden;cursor:pointer;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;background:var(--honey2);white-space:nowrap}
+.tag.red{background:var(--red);color:#fff}.tag.green{background:var(--green);color:#fff}.tag.gray{background:var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{min-height:34px;border-color:var(--line);font-size:14px}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{border:1.5px solid var(--line);border-radius:14px;background:var(--panel);padding:12px 14px;border-top-width:6px}
+.card dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14.5px}.card dt{color:var(--soft)}.card dd{margin:0;white-space:pre-wrap}
+.card.off{opacity:.6}
+pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:360px;overflow:auto;margin:0}
+.hand li.bad{border-left:4px solid var(--red);padding-left:10px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.st{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:14px;white-space:nowrap}.st.bad{border-color:var(--red);background:var(--red);color:#fff;font-weight:700}
+.why{color:var(--red);font-size:14px;margin-top:4px}
+.alert{font-weight:700;color:#fff;background:var(--red);border-radius:10px;padding:6px 12px;display:inline-block;margin:4px 0 8px}
+.feed{max-height:70vh;overflow:auto}
+.msg .nm{font-weight:700}.msg time{font-weight:400;color:var(--soft);font-size:13px;margin-left:8px}.msg.sys{color:var(--soft);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+</style>
+</head>
+<body>
+<div class="preview">새 비서실 화면 <b>미리보기</b>입니다. 지금 쓰는 앱은 <a href="./">그대로</a> 있어요. 게시판 글과 결재는 진짜 자료라 여기서 한 동작도 실제로 반영됩니다.</div>
+<header class="top"><h1 id="coName">Honey 컴퍼니 비서실</h1><span class="sync" id="sync">연결 전</span></header>
+<nav class="tabs" id="tabs" aria-label="화면 고르기"></nav>
+<main class="wrap">
+ <div id="noCfg" class="hidden"><h2>이 기기에 회사 연결 정보가 없어요</h2><p>먼저 <a href="./">지금 앱</a>에서 연결한 뒤 이 페이지를 다시 열어 주세요. 같은 연결 정보를 그대로 씁니다.</p></div>
+
+ <section data-tab="today">
+  <h2>결재 대기 <span class="muted">[결재 요청]으로 시작하고 아직 답이 없는 글 · 최근 7일</span></h2><div id="apv"></div>
+  <h2>인수인계 현황 <span class="muted">[인계] 꼬리표 · 지난 3일~앞으로 7일</span></h2><div id="hand"></div>
+  <h2>직원별 마지막 활동</h2><div class="box scroll" id="who"></div>
+  <h2>오늘 올라온 보고</h2><div id="reports"></div>
+ </section>
+
+ <section data-tab="board">
+  <h2>게시판</h2>
+  <div class="chips" id="filt"></div>
+  <div class="box feed" id="feed"></div>
+  <div class="box" style="margin-top:10px"><label for="say">글쓰기 <span class="muted" id="sayAs"></span></label><textarea id="say" rows="3" placeholder="@이름 요청: 무엇을, 언제까지 / [결재 요청] … / [인계 12/21 쇼츠·블로그 · 원고 완료]"></textarea><div class="acts"><button class="pri" id="send">올리기</button></div></div>
+ </section>
+
+ <section data-tab="staff">
+  <h2>직원 카드 <span class="muted" id="staffSub"></span></h2>
+  <div class="cards" id="cards"></div>
+  <div id="editBox" class="box hidden" style="margin-top:14px"></div>
+ </section>
+
+ <section data-tab="set">
+  <h2>지금 보는 사람</h2>
+  <div class="box"><select id="as" aria-label="지금 보는 사람"></select><p class="muted">대표 키가 있는 기기에서만 '대표'를 고를 수 있어요. 직원 카드 고치기와 결재 답장은 대표만 됩니다.</p></div>
+  <h2>초대장</h2>
+  <div class="box"><div class="chips" id="invChips"></div><p class="muted" id="invNote"></p><pre id="invite"></pre><div class="acts"><button class="pri" id="cpInv">초대장 복사</button></div></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CK='honey-live-cfg',CEO='대표';
+let cfg=null,me=CEO,msgs=[],staff=[],co='Honey 컴퍼니',lastId=0,busy=false,staffAt=0,cur='today',filt='all',inv='',edit=null;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)};
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return(d.toDateString()===new Date().toDateString()?'':`${d.getMonth()+1}/${d.getDate()} `)+`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+const isMaster=()=>!!(cfg&&cfg.m)&&me===CEO;
+const chief=()=>(staff.find(s=>s.is_chief)||{}).name||'클로드';
+const isChief=()=>!!(cfg&&cfg.c)&&me===chief();
+const active=()=>staff.filter(s=>s.status!=='휴직');
+async function copy(x){let ok=false;try{await navigator.clipboard.writeText(x);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=x;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}toast(ok?'복사했어요.':'복사가 막혀 있어요. 상자의 글을 직접 복사하세요.')}
+
+/* ---------- 연결 (지금 앱과 같은 연결 정보) ---------- */
+function readCfg(){try{cfg=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){cfg=null}
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('u')&&h.get('a')&&h.get('k')){const old=cfg;cfg={u:h.get('u').replace(/\/$/,''),a:h.get('a'),k:h.get('k'),m:h.get('m')||'',c:h.get('c')||''};
+    if(old&&old.u===cfg.u&&old.k===cfg.k){cfg.m=cfg.m||old.m||'';cfg.c=cfg.c||old.c||''}
+    if(h.get('as'))cfg.me=h.get('as');history.replaceState(null,'',location.pathname+location.search);save()}
+  if(cfg)me=cfg.me||(cfg.m?CEO:'')}
+function save(){try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(e){}}
+async function api(path,opt={}){const h={apikey:cfg.a,'x-room-key':cfg.k,'Content-Type':'application/json',Prefer:'return=representation'};if(/^eyJ/.test(cfg.a))h.Authorization='Bearer '+cfg.a;
+  if(cfg.m&&me===CEO)h['x-master-key']=cfg.m;if(cfg.c&&me===chief())h['x-chief-key']=cfg.c;
+  const r=await fetch(`${cfg.u}/rest/v1/${path}`,{...opt,headers:h});const t=await r.text();
+  if(!r.ok){let msg=t;try{msg=JSON.parse(t).message||t}catch(e){}throw new Error(msg.slice(0,140))}return t?JSON.parse(t):[]}
+const post=(kind,body)=>api('messages',{method:'POST',body:JSON.stringify({sender:me,body,kind})});
+
+/* ---------- 불러오기: 메시지는 지금 앱과 같은 기기 저장분을 함께 씀(새 글만 받음) ---------- */
+const MK=()=>'honey-msgs:'+cfg.u+'|'+cfg.k;
+function readCache(){try{const c=JSON.parse(localStorage.getItem(MK())||'null');if(c&&Array.isArray(c.msgs)&&c.msgs.length&&Date.now()-c.at<864e5)return c}catch(e){}return null}
+function saveCache(keep){try{const old=keep?readCache():null;localStorage.setItem(MK(),JSON.stringify({at:old?old.at:Date.now(),msgs:msgs.slice(-800)}))}catch(e){}}
+async function load(force){if(busy||!cfg)return;if(force==='poll'&&document.hidden)return;busy=true;
+  try{let changed=false;const now=Date.now();
+    if(!staff.length||force===true||now-staffAt>1800000){staff=await api('staff?select=*&order=sort,name');staffAt=now;changed=true;
+      try{const c=await api('company?select=name');if(c[0])co=c[0].name}catch(e){}}
+    if(!msgs.length){const c=readCache();let m=null;
+      if(c){m=await api(`messages?select=*&id=gt.${c.msgs[c.msgs.length-1].id}&order=id.asc&limit=200`);if(m.length<200){msgs=c.msgs.concat(m);if(m.length)saveCache(true)}else m=null}
+      if(!m){msgs=(await api('messages?select=*&order=id.desc&limit=800')).reverse();saveCache(false)}changed=true}
+    else{const m=await api(`messages?select=*&id=gt.${lastId}&order=id.asc&limit=200`);if(m.length){msgs=msgs.concat(m).slice(-1200);saveCache(true);changed=true}}
+    lastId=msgs.length?msgs[msgs.length-1].id:0;
+    if(changed&&!typing())render();
+    $('#sync').textContent=`연결됨 · ${hm(Date.now())} 갱신`}
+  catch(e){$('#sync').textContent='연결 문제: '+e.message.slice(0,60)}busy=false}
+const typing=()=>{const a=document.activeElement;return a&&a.matches('textarea,input,select')&&a.value};
+
+/* ---------- 결재 대기 (지금 앱과 같은 규칙) ---------- */
+const APV=/^\s*(@\S+\s+)*\[결재 요청\]/;
+function apvDone(){const d=new Set();msgs.forEach(m=>{const r=/\[(결재 처리|대표님 답변) #(\d+)\]/g;let x;while((x=r.exec(m.body)))d.add(+x[2])});return d}
+function apvItems(){const t0=Date.now()-7*864e5,d=apvDone();return msgs.filter(m=>m.kind!=='manual'&&m.sender!==CEO&&new Date(m.created_at)>=t0&&!d.has(m.id)&&APV.test(m.body))}
+function renderApv(){const it=apvItems().slice(-20).reverse(),M=isMaster();
+  $('#apv').innerHTML=it.length?`<div class="box red"><ul class="list">${it.map(m=>`<li><b>#${m.id} ${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="body clamp">${esc(m.body)}</div>${M?`<textarea data-apt="${m.id}" rows="2" placeholder="답장(선택): 승인 / 보류 / 이렇게 고쳐줘"></textarea><div class="acts"><button class="pri" data-apok="${m.id}">승인</button><button data-apre="${m.id}">답장 보내기</button><button data-apx="${m.id}">확인만(목록에서 빼기)</button></div>`:''}</li>`).join('')}</ul></div>`:'<p class="muted">지금 대표님이 결재할 것이 없어요.</p>'}
+
+/* ---------- 인수인계 (지금 앱과 같은 규칙, #697 꼬리표) ---------- */
+const HSTEP={'쇼츠·블로그':['원고','확인','음성','제작','업로드'],'롱폼':['원고','확인','음성','제작','대표확인','업로드'],'클립':['준비','업로드']};
+function handKind(k){k=k.replace(/\s/g,'');if(/롱폼/.test(k))return '롱폼';if(/클립/.test(k))return '클립';if(/쇼츠|블로그/.test(k))return '쇼츠·블로그';return null}
+function handItems(){const now=new Date(),map={};
+  msgs.forEach(m=>{if(m.kind==='manual')return;const first=(String(m.body||'').split('\n').find(l=>l.trim())||'');const x=/^\s*(?:@\S+\s+)*\[인계\s+(\d{1,2})\/(\d{1,2})\s+([^\]]+?)\s+·\s+(원고|확인|음성|제작|대표확인|업로드|준비)\s*(완료|막힘)\s*\]/.exec(first);
+    if(!x)return;const kind=handKind(x[3]);if(!kind||!HSTEP[kind].includes(x[4]))return;const mo=+x[1],d=+x[2];let y=now.getFullYear();if(mo-(now.getMonth()+1)>6)y--;else if((now.getMonth()+1)-mo>6)y++;
+    const key=`${y}-${mo}-${d}|${kind}`,it=map[key]||(map[key]={date:new Date(y,mo-1,d),mo,d,kind,st:{}});const at=m.body.indexOf(x[0].trim());
+    const after=(m.body.slice(at+x[0].trim().length).split('\n').find(l=>l.trim())||'').trim().slice(0,80);
+    const old=it.st[x[4]];if(!old||old.id<m.id)it.st[x[4]]={s:x[5],id:m.id,who:m.sender,why:x[5]==='막힘'?after:''}});
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Object.values(map).filter(it=>it.date>=new Date(t0-3*864e5)&&it.date<=new Date(+t0+7*864e5)).sort((a,b)=>a.date-b.date||a.kind.localeCompare(b.kind)).map(it=>{
+    const steps=HSTEP[it.kind];let nx=false;const past=it.date<t0;
+    it.cells=steps.map((s,i)=>{const v=it.st[s];if(v&&v.s==='완료')return {s,ic:'✅',v};if(v&&v.s==='막힘')return {s,ic:'⛔',v,bad:1};
+      const prevOk=i===0||(it.st[steps[i-1]]&&it.st[steps[i-1]].s==='완료');if(past)return {s,ic:'⚠️',bad:1};if(prevOk&&!nx){nx=true;return {s,ic:'⏳'}}return {s,ic:'⬜'}});
+    it.bad=it.cells.some(c=>c.bad);return it})}
+function renderHand(){const it=handItems(),W='일월화수목금토',bad=it.filter(x=>x.bad).length;
+  $('#hand').innerHTML=(bad?`<p class="alert">막힌 일 ${bad}건</p>`:'')+(it.length?`<div class="box"><ul class="list hand">${it.map(x=>`<li class="${x.bad?'bad':''}"><b>${x.mo}/${x.d}(${W[x.date.getDay()]}) ${esc(x.kind)}</b><div class="steps">${x.cells.map(c=>`<span class="st${c.bad?' bad':''}" title="${c.v?esc('#'+c.v.id+' '+c.v.who):''}">${c.ic} ${esc(c.s)}</span>`).join('<span class="muted">→</span>')}</div>${x.cells.filter(c=>c.v&&c.v.why).map(c=>`<div class="why">⛔ ${esc(c.s)}: ${esc(c.v.why)} <span class="muted">#${c.v.id}</span></div>`).join('')}</li>`).join('')}</ul></div>`:'<p class="muted">[인계] 꼬리표가 아직 없어요.</p>')+'<p class="muted" style="font-size:13px">✅ 완료 · ⏳ 다음 차례 · ⬜ 아직 · ⛔ 막힘 · ⚠️ 발행일 지남</p>'}
+
+/* ---------- 직원별 마지막 활동 · 점검 시각 ---------- */
+function lastOf(n){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.sender===n&&m.kind!=='manual')return m}return null}
+const times=s=>(String(s.check_times||'').match(/\b\d{1,2}:\d{2}\b/g)||[]).map(t=>t.split(':').map(Number));
+/* 오늘 지난 점검 시각 중 가장 늦은 것 + 1시간 여유가 지났는데 그 뒤로 글이 없으면 '점검 놓침' */
+function checkState(s){const ts=times(s),now=new Date();if(!ts.length)return {txt:'점검 시각 없음',cls:'gray'};
+  const dues=ts.map(([h,m])=>{const d=new Date(now);d.setHours(h,m,0,0);return d}).filter(d=>now-d>36e5);
+  const nxt=ts.map(([h,m])=>{const d=new Date(now);d.setHours(h,m,0,0);return d}).filter(d=>d>now).sort((a,b)=>a-b)[0];
+  const nt=nxt?`다음 ${pad(nxt.getHours())}:${pad(nxt.getMinutes())}`:'오늘 점검 끝';
+  if(!dues.length)return {txt:nt,cls:'gray'};const due=dues.sort((a,b)=>b-a)[0],l=lastOf(s.name);
+  if(!l||new Date(l.created_at)<due)return {txt:`${pad(due.getHours())}:${pad(due.getMinutes())} 점검 놓침`,cls:'red',miss:1};
+  return {txt:'점검 함 · '+nt,cls:'green'}}
+function renderWho(){const w0=Date.now()-7*864e5,rows=active().map(s=>{const l=lastOf(s.name),c=checkState(s),n7=msgs.filter(m=>m.sender===s.name&&m.kind!=='manual'&&new Date(m.created_at)>=w0).length;
+    return `<tr><td><span class="dot" style="background:${esc(s.color)}"></span><b>${esc(s.name)}</b>${s.status==='시험'?' <span class="tag">시험</span>':''}<div class="muted">${esc(s.role)}</div></td><td>${l?ago(l.created_at):'기록 없음'}${l?`<div class="muted">${esc(l.body.split('\n')[0].slice(0,50))}</div>`:''}</td><td><span class="tag ${c.cls}">${esc(c.txt)}</span></td><td class="n">${n7}</td></tr>`});
+  const miss=active().filter(s=>checkState(s).miss).length;
+  $('#who').innerHTML=(miss?`<p class="alert">점검 놓친 직원 ${miss}명</p>`:'')+`<table><thead><tr><th>직원</th><th>마지막 글</th><th>점검</th><th>7일 글</th></tr></thead><tbody>${rows.join('')}</tbody></table>`}
+function renderReports(){const t0=new Date();t0.setHours(0,0,0,0);const it=msgs.filter(m=>['report','daily','weekly'].includes(m.kind)&&new Date(m.created_at)>=t0).reverse();
+  $('#reports').innerHTML=it.length?`<div class="box"><ul class="list">${it.map(m=>`<li><b>${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="body clamp">${esc(m.body)}</div></li>`).join('')}</ul></div>`:'<p class="muted">오늘 올라온 보고가 아직 없어요.</p>'}
+
+/* ---------- 게시판 ---------- */
+function renderBoard(){const who=['all','ceo',...staff.map(s=>s.name),CEO];
+  $('#filt').innerHTML=who.map(w=>`<button class="chip${w===filt?' on':''}" data-f="${esc(w)}">${w==='all'?'전체':w==='ceo'?'대표님께·결재':esc(w)}</button>`).join('');
+  const list=msgs.filter(m=>m.kind!=='manual'&&(filt==='all'||(filt==='ceo'?(APV.test(m.body)||/\[대표님께\]/.test(m.body)):m.sender===filt))).slice(-150);
+  const f=$('#feed'),end=f.scrollHeight-f.scrollTop-f.clientHeight<60;
+  f.innerHTML=list.length?`<ul class="list">${list.map(m=>m.kind&&!['chat','report'].includes(m.kind)?`<li class="msg sys">#${m.id} ${esc(m.sender)} · ${esc(m.body.split('\n')[0].slice(0,80))} · ${hm(m.created_at)}</li>`:`<li class="msg"><div class="nm">#${m.id} ${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body clamp">${esc(m.body)}</div></li>`).join('')}</ul>`:'<p class="muted">글이 없어요.</p>';
+  if(end)f.scrollTop=f.scrollHeight;$('#sayAs').textContent=me?`· ${me}(으)로 올라가요`:''}
+
+/* ---------- 직원 카드 ---------- */
+const manualOf=n=>msgs.filter(m=>m.kind==='manual'&&m.team===n).pop();
+function renderCards(){const M=isMaster();$('#staffSub').textContent=`근무 ${staff.filter(s=>s.status==='근무').length} · 시험 ${staff.filter(s=>s.status==='시험').length} · 휴직 ${staff.filter(s=>s.status==='휴직').length}`;
+  $('#cards').innerHTML=staff.map(s=>{const man=manualOf(s.name);return `<div class="card${s.status==='휴직'?' off':''}" style="border-top-color:${esc(s.color)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(s.name)}${s.is_chief?' <span class="tag">운영총괄</span>':''}</h3><span class="tag ${s.status==='근무'?'green':s.status==='휴직'?'gray':''}">${esc(s.status)}</span></div>
+   <dl><dt>역할</dt><dd>${esc(s.role)}</dd><dt>맡은 일</dt><dd>${esc(s.duties)||'—'}</dd><dt>점검 시각</dt><dd>${esc(s.check_times)||'정하지 않음'}</dd><dt>하면 안 됨</dt><dd>${esc(s.rules)||'—'}</dd>${s.memo?`<dt>메모</dt><dd>${esc(s.memo)}</dd>`:''}<dt>받는 키</dt><dd>${s.is_chief?'출입 키 + 총괄 키':'출입 키만'}</dd></dl>
+   <details style="margin-top:6px"><summary class="muted">설명서${man?` (${ago(man.created_at)})`:' 없음'}</summary>${man?`<pre style="margin-top:6px">${esc(man.body)}</pre>`:''}</details>
+   ${M?`<div class="acts"><button data-ed="${esc(s.name)}">고치기</button></div>`:''}</div>`}).join('')+(M?`<div class="card" style="border-top-color:var(--honey);display:flex;align-items:center;justify-content:center"><button class="pri" data-ed="">+ 직원 추가</button></div>`:'');
+  renderEdit()}
+function renderEdit(){const b=$('#editBox');if(edit===null||!isMaster()){b.classList.add('hidden');return}b.classList.remove('hidden');const s=staff.find(x=>x.name===edit)||{name:'',role:'',duties:'',check_times:'',rules:'',status:'시험',color:'#888888',memo:'',sort:(staff.length+1)};
+  b.innerHTML=`<h3>${edit?esc(edit)+' 카드 고치기':'새 직원 카드'}</h3>
+  <div class="grid2"><div><label for="e_name">이름</label><input id="e_name" value="${esc(s.name)}"${edit?' disabled':''}></div><div><label for="e_role">역할</label><input id="e_role" value="${esc(s.role)}"></div>
+  <div><label for="e_ct">점검 시각 (예: 10:00, 18:00)</label><input id="e_ct" value="${esc(s.check_times)}"></div><div><label for="e_st">상태</label><select id="e_st">${['근무','시험','휴직'].map(x=>`<option${x===s.status?' selected':''}>${x}</option>`).join('')}</select></div>
+  <div><label for="e_col">색</label><input id="e_col" type="color" value="${esc(s.color)}"></div><div><label for="e_sort">표시 순서</label><input id="e_sort" type="number" value="${+s.sort||0}"></div></div>
+  <label for="e_du">맡은 일</label><textarea id="e_du">${esc(s.duties)}</textarea><label for="e_ru">하면 안 되는 일</label><textarea id="e_ru">${esc(s.rules)}</textarea><label for="e_me">메모 (평가 한 줄 등)</label><textarea id="e_me" rows="2">${esc(s.memo)}</textarea>
+  <div class="acts"><button class="pri" id="eSave">저장</button><button id="eCancel">닫기</button></div><p class="muted">지우기는 없어요. 그만 쓰는 직원은 상태를 '휴직'으로 두세요(글과 기록은 남아요).</p>`;
+  b.scrollIntoView({block:'nearest'})}
+async function saveEdit(){const v=id=>$('#'+id).value.trim();const row={role:v('e_role'),duties:v('e_du'),check_times:v('e_ct'),rules:v('e_ru'),status:v('e_st'),color:v('e_col'),sort:+v('e_sort')||0,memo:v('e_me'),updated_at:new Date().toISOString()};
+  try{if(edit){await api(`staff?name=eq.${encodeURIComponent(edit)}`,{method:'PATCH',body:JSON.stringify(row)})}
+    else{const n=v('e_name');if(!n){toast('이름을 적어 주세요.');return}if(staff.some(s=>s.name===n)){toast('같은 이름의 직원이 있어요.');return}await api('staff',{method:'POST',body:JSON.stringify({name:n,...row})})}
+    toast('저장했어요.');edit=null;await load(true);render()}catch(e){toast('저장 실패: '+e.message.slice(0,60))}}
+
+/* ---------- 설정 · 초대장 (직원 카드로 자동 작성, 대표 키는 절대 넣지 않음) ---------- */
+function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if(!opts.includes(me))me=opts[0]||'';
+  $('#as').innerHTML=opts.map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('');
+  if(!staff.some(s=>s.name===inv))inv=(active().find(s=>!s.is_chief)||staff[0]||{}).name||'';
+  $('#invChips').innerHTML=staff.map(s=>`<button class="chip${s.name===inv?' on':''}" data-iv="${esc(s.name)}">${esc(s.name)}</button>`).join('');
+  const s=staff.find(x=>x.name===inv);if(!s){$('#invite').textContent='';return}
+  const R=`${cfg.u}/rest/v1`,H=`-H "apikey: ${cfg.a}"${/^eyJ/.test(cfg.a)?` -H "Authorization: Bearer ${cfg.a}"`:''} -H "x-room-key: ${cfg.k}" -H "Content-Type: application/json"`;
+  const HC=s.is_chief?`${H} -H "x-chief-key: ${cfg.c||''}"`:H;
+  const others=active().filter(x=>x.name!==s.name).map(x=>`${x.name}(${x.role})`).join(', ');
+  $('#invNote').textContent=s.is_chief?(cfg.c?'운영총괄 초대장에는 총괄 키가 들어가요. 다른 곳에 붙이지 마세요.':'이 기기에는 총괄 키가 없어요. 총괄 키가 있는 기기에서 만들어 주세요.'):'이 초대장에는 출입 키만 들어 있어요.';
+  $('#invite').textContent=`너는 '${co}' 비서실의 ${s.is_chief?'운영총괄':'직원'} ${s.name}야. 대표(나)는 결재와 확인만 해.
+함께 일하는 사람: ${others}. ${s.is_chief?'':`운영총괄은 ${chief()}야(배정·정리·최종 보고).`}
+
+[내 카드]
+- 역할: ${s.role}
+- 맡은 일: ${s.duties||'운영총괄이 정해 줘'}
+- 점검 시각: ${s.check_times||'운영총괄이 정해 줘'}
+- 하면 안 되는 일: ${s.rules||'없음'}
+- 상태: ${s.status}${s.status==='시험'?' (1주 시험 중)':''}
+
+[가장 먼저] 일을 시작할 때마다 내 설명서를 읽고 따라: messages 중 kind가 manual이고 team이 '안전'·'전사'·'${s.name}'인 가장 최근 글.
+  curl "${R}/messages?select=team,body,created_at&kind=eq.manual&team=in.(안전,전사,${encodeURIComponent(s.name)})&order=id.desc&limit=6" ${H}
+
+[게시판 규칙]
+- 모든 보고·요청은 게시판(messages)에 글로 올려.
+- 대표님이 결정할 일(결제·확정·발송·게시·투자 판단)은 직접 하지 말고 첫 줄을 [결재 요청]으로 시작해 올려.
+- 영상 단계를 넘길 때는 첫 줄을 [인계 MM/DD 종류 · 단계 완료] 또는 [인계 MM/DD 종류 · 단계 막힘]으로 시작해. 종류: 쇼츠·블로그 / 롱폼 / 클립. 단계: 원고·확인·음성·제작·대표확인·업로드(클립은 준비·업로드).
+- 다른 직원에게 부탁: '@이름 요청: 무엇을, 언제까지'.
+
+[API]
+- 새 글만 읽기(데이터 아끼기): curl "${R}/messages?select=id,sender,body,created_at&id=gt.마지막으로_읽은_번호&order=id.asc&limit=50" ${HC}
+  처음 한 번만: curl "${R}/messages?select=id&order=id.desc&limit=1" ${HC} 로 최신 번호를 알아 둬. 본문 전체를 여러 번 받지 마.
+  브라우저로 열 일이 있으면 회사 앱 대신 같은 주소의 ping.html을 열어.
+- 글쓰기: curl -X POST "${R}/messages" ${HC} -d '{"sender":"${s.name}","kind":"chat","body":"내용"}'
+- 직원 카드 보기: curl "${R}/staff?select=name,role,duties,check_times,status" ${HC}
+
+비밀번호·카드번호는 어디에도 쓰지 마. 로그인·결제는 대표님이 직접. 이 초대장의 주소와 키는 공유하지 마.`}
+
+/* ---------- 탭 ---------- */
+const TABS=[['today','오늘'],['board','게시판'],['staff','직원'],['set','설정']];
+function bar(){const n=apvItems().length;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}</button>`).join('');
+  $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
+function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderApv();renderHand();renderWho();renderReports();renderBoard();renderCards();renderSet();bar()}
+
+document.addEventListener('click',async e=>{const t=e.target;
+  const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
+  const f=t.closest('[data-f]');if(f){filt=f.dataset.f;renderBoard();return}
+  const iv=t.closest('[data-iv]');if(iv){inv=iv.dataset.iv;renderSet();return}
+  const ed=t.closest('[data-ed]');if(ed){edit=ed.dataset.ed;renderEdit();return}
+  if(t.id==='eCancel'){edit=null;renderEdit();return}
+  if(t.id==='eSave'){t.disabled=true;await saveEdit();t.disabled=false;return}
+  if(t.id==='cpInv'){copy($('#invite').textContent);return}
+  const cl=t.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
+  if(t.id==='send'){const x=$('#say').value.trim();if(!x)return;if(!me){toast('설정에서 지금 보는 사람을 골라 주세요.');return}t.disabled=true;try{await post('chat',x);$('#say').value='';await load();renderBoard()}catch(err){toast('올리기 실패: '+err.message.slice(0,60))}t.disabled=false;return}
+  const b=t.closest('[data-apok],[data-apre],[data-apx]');if(b&&isMaster()){const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=$(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';let body;
+    if(b.dataset.apok)body=`[대표님 답변 #${id}] 승인${txt?' — '+txt:''}`;else if(b.dataset.apre){if(!txt){toast('답장 내용을 먼저 적어 주세요.');return}body=`[대표님 답변 #${id}] ${txt}`}else body=`[결재 처리 #${id}] 확인함`;
+    b.disabled=true;try{await post('chat',body);toast('보냈어요.');await load();render()}catch(err){b.disabled=false;toast('보내기 실패: '+err.message.slice(0,60))}}});
+$('#as').addEventListener('change',e=>{me=e.target.value;cfg.me=me;save();edit=null;render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load('poll')});
+
+readCfg();
+try{const t=localStorage.getItem('honey-next-tab');if(TABS.some(x=>x[0]===t))cur=t}catch(e){}
+if(!cfg){$('#noCfg').classList.remove('hidden');$$('section[data-tab]').forEach(s=>s.classList.add('hidden'))}
+else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(cur==='today'&&!typing()){renderWho()}},60000)}
+}
+</script>
+</body>
+</html>
