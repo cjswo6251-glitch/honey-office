@@ -95,7 +95,7 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CK='honey-live-cfg',CEO='대표';
-let cfg=null,me=CEO,msgs=[],staff=[],co='Honey 컴퍼니',lastId=0,busy=false,staffAt=0,cur='today',filt='all',inv='',edit=null;
+let cfg=null,me=CEO,msgs=[],staff=[],parts=[],co='Honey 컴퍼니',lastId=0,busy=false,staffAt=0,cur='today',filt='all',inv='',edit=null;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',4000)};
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return(d.toDateString()===new Date().toDateString()?'':`${d.getMonth()+1}/${d.getDate()} `)+`${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -127,6 +127,7 @@ function saveCache(keep){try{const old=keep?readCache():null;localStorage.setIte
 async function load(force){if(busy||!cfg)return;if(force==='poll'&&document.hidden)return;busy=true;
   try{let changed=false;const now=Date.now();
     if(!staff.length||force===true||now-staffAt>1800000){staff=await api('staff?select=*&order=sort,name');staffAt=now;changed=true;
+      try{parts=await api('parts?select=id,lead')}catch(e){parts=[]}
       try{const c=await api('company?select=name');if(c[0])co=c[0].name}catch(e){}}
     if(!msgs.length){const c=readCache();let m=null;
       if(c){m=await api(`messages?select=*&id=gt.${c.msgs[c.msgs.length-1].id}&order=id.asc&limit=200`);if(m.length<200){msgs=c.msgs.concat(m);if(m.length)saveCache(true)}else m=null}
@@ -190,7 +191,9 @@ function renderBoard(){const who=['all','ceo',...staff.map(s=>s.name),CEO];
   if(end)f.scrollTop=f.scrollHeight;$('#sayAs').textContent=me?`· ${me}(으)로 올라가요`:''}
 
 /* ---------- 직원 카드 ---------- */
-const manualOf=n=>msgs.filter(m=>m.kind==='manual'&&m.team===n).pop();
+/* 설명서는 team이 직원 이름이거나, 그 직원이 맡은 팀 코드(parts.id, 예: research)로 올라옴(#804~806) */
+const manTeams=n=>[n,...parts.filter(p=>p.lead===n).map(p=>p.id)];
+const manualOf=n=>{const ks=manTeams(n);return msgs.filter(m=>m.kind==='manual'&&ks.includes(m.team)).pop()};
 function renderCards(){const M=isMaster();$('#staffSub').textContent=`근무 ${staff.filter(s=>s.status==='근무').length} · 시험 ${staff.filter(s=>s.status==='시험').length} · 휴직 ${staff.filter(s=>s.status==='휴직').length}`;
   $('#cards').innerHTML=staff.map(s=>{const man=manualOf(s.name);return `<div class="card${s.status==='휴직'?' off':''}" style="border-top-color:${esc(s.color)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(s.name)}${s.is_chief?' <span class="tag">운영총괄</span>':''}</h3><span class="tag ${s.status==='근무'?'green':s.status==='휴직'?'gray':''}">${esc(s.status)}</span></div>
    <dl><dt>역할</dt><dd>${esc(s.role)}</dd><dt>맡은 일</dt><dd>${esc(s.duties)||'—'}</dd><dt>점검 시각</dt><dd>${esc(s.check_times)||'정하지 않음'}</dd><dt>하면 안 됨</dt><dd>${esc(s.rules)||'—'}</dd>${s.memo?`<dt>메모</dt><dd>${esc(s.memo)}</dd>`:''}<dt>받는 키</dt><dd>${s.is_chief?'출입 키 + 총괄 키':'출입 키만'}</dd></dl>
@@ -230,8 +233,8 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 - 하면 안 되는 일: ${s.rules||'없음'}
 - 상태: ${s.status}${s.status==='시험'?' (1주 시험 중)':''}
 
-[가장 먼저] 일을 시작할 때마다 내 설명서를 읽고 따라: messages 중 kind가 manual이고 team이 '안전'·'전사'·'${s.name}'인 가장 최근 글.
-  curl "${R}/messages?select=team,body,created_at&kind=eq.manual&team=in.(안전,전사,${encodeURIComponent(s.name)})&order=id.desc&limit=6" ${H}
+[가장 먼저] 일을 시작할 때마다 내 설명서를 읽고 따라: messages 중 kind가 manual이고 team이 '안전'·'전사'·${manTeams(s.name).map(x=>`'${x}'`).join('·')}인 가장 최근 글.
+  curl "${R}/messages?select=team,body,created_at&kind=eq.manual&team=in.(안전,전사,${manTeams(s.name).map(encodeURIComponent).join(',')})&order=id.desc&limit=6" ${H}
 
 [게시판 규칙]
 - 모든 보고·요청은 게시판(messages)에 글로 올려.
