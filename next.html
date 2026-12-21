@@ -7,7 +7,8 @@
 <title>Honey 컴퍼니 · 새 비서실 (미리보기)</title>
 <style>
 /* 새 비서실 앱 미리보기 (2026-12-19 설계안, 대표님 승인). 지금 앱(index.html)은 그대로 두고 따로 시험.
-   탭 4개: 오늘 · 게시판 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음. */
+   탭 5개: 오늘 · 게시판 · 응모 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음.
+   응모 탭(12/21 추가): 게시판의 응모 후보 글과 피클 처리 결과 글을 묶어 보여 줌. 읽기만, DB 변경 없음. */
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110a);--panel:light-dark(#fff,#22190f);--ink:light-dark(#2a1a08,#f6ead6);--soft:light-dark(#6d5737,#c9b591);--honey:#f2b632;--honey2:light-dark(#fde7a8,#3a2a10);--line:light-dark(#ecdcb8,#3d2e18);--red:light-dark(#c0392b,#ff7a5c);--green:light-dark(#2e7d32,#7fd48a);--wax:light-dark(#fff6dc,#2a1f0f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -73,6 +74,14 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <div class="chips" id="filt"></div>
   <div class="box feed" id="feed"></div>
   <div class="box" style="margin-top:10px"><label for="say">글쓰기 <span class="muted" id="sayAs"></span></label><textarea id="say" rows="3" placeholder="@이름 요청: 무엇을, 언제까지 / [결재 요청] … / [인계 12/21 쇼츠·블로그 · 원고 완료]"></textarea><div class="acts"><button class="pri" id="send">올리기</button></div></div>
+ </section>
+
+ <section data-tab="apply">
+  <h2>응모 모아보기 <span class="muted">직원이 올린 응모 후보 + 피클 처리 결과 · 읽기만</span></h2>
+  <p class="muted">예전 자유 형식 글은 <b>자동 추출</b>이라 칸이 틀릴 수 있어요. 정확한 내용은 원글 #번호를 게시판에서 보세요. 새 형식([응모 후보 인계] 이름 · 주최 · 링크 · 기간 · 경품 · 발표일 · 로그인)은 칸 그대로 읽어요.</p>
+  <div class="box scroll" id="aplSum"></div>
+  <h2>처리 안 된 후보 <span class="muted">마감 임박 순</span></h2><div id="aplTodo"></div>
+  <h2>전체 후보</h2><div class="chips" id="aplF"></div><div class="box scroll" id="aplAll"></div>
  </section>
 
  <section data-tab="staff">
@@ -251,15 +260,87 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 
 비밀번호·카드번호는 어디에도 쓰지 마. 로그인·결제는 대표님이 직접. 이 초대장의 주소와 키는 공유하지 마.`}
 
+/* ---------- 응모 모아보기 (운영총괄 #929, 대표님 승인 12/21) ----------
+   읽기만 한다: 이미 불러온 게시판 글(msgs)에서 직원의 응모 후보 글과 피클의 처리 결과 글을 찾아 표로 묶는다.
+   원문은 보여 주지 않고 뽑은 칸만 보여 준다. 제외 사유도 정해진 낱말로만 적는다(처리 글의 개인정보가 화면에 나오지 않게). */
+let aplF='all';
+const line1=b=>(String(b||'').split('\n').find(l=>l.trim())||'').trim();
+const noAt=l=>l.replace(/^(\s*@\S+\s+)*/,'');
+const isCand=m=>{if(m.kind==='manual'||m.sender==='피클'||m.sender===CEO)return false;const f=noAt(line1(m.body));return /일일 응모 혜택 발굴\s*#\d+|응모 후보 인계/.test(f)&&!/처리|정정|접수|확인|취소/.test(f)};
+const isRes=m=>m.sender==='피클'&&m.kind!=='manual'&&/처리 결과|처리 완료|응모 완료/.test(line1(m.body));
+const isList=m=>m.sender==='피클'&&m.kind!=='manual'&&/\[응모 목록\s*·\s*중복 대조용\]/.test(m.body);
+const mask=s=>String(s||'').replace(/01[016-9][-\s.]?\d{3,4}[-\s.]?\d{4}/g,'***').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'***');
+const norm=s=>String(s||'').replace(/20\d\d년?|['’]?\d\d년/g,'').replace(/[\s「」『』<>()\[\]·\-—–~.,!?'"“”‘’:\/]/g,'').toLowerCase();
+function sim(a,b){a=norm(a);b=norm(b);if(a.length<2||b.length<2)return 0;const [s,l]=a.length<b.length?[a,b]:[b,a];if(s.length>=5&&l.includes(s))return 1;
+  const g=x=>{const m=new Map();for(let i=0;i<x.length-1;i++){const k=x.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m};const A=g(a),B=g(b);let n=0;A.forEach((v,k)=>{n+=Math.min(v,B.get(k)||0)});return 2*n/(a.length+b.length-2)}
+function mkDate(base,y,mo,d){mo=+mo;d=+d;if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return null;let Y=y?+y:base.getFullYear();if(!y){const bm=base.getMonth()+1;if(bm-mo>6)Y++;else if(mo-bm>6)Y--}return new Date(Y,mo-1,d,23,59)}
+function datesIn(s,base){const re=/(?:(20\d\d)\s*[.\-\/년]\s*)?(\d{1,2})\s*(?:[.\-\/]|월)\s*(\d{1,2})(?!\d)/g,out=[];let x;while((x=re.exec(s))){const d=mkDate(base,x[1],x[2],x[3]);if(d)out.push(d)}return out}
+const pickDate=(s,base)=>{const d=datesIn(s,base);return d.length?(/[~～]/.test(s)?d[d.length-1]:d[0]):null};
+function loginOf(t){if(/로그인\s*(필요|필수|후|요구|으로 넘어)|nid\.naver|구글 로그인 필요/.test(t)&&!/로그인\s*(없|불필요|요구 없)|비로그인/.test(t))return '필요';if(/로그인\s*(없|불필요|요구 없)|비로그인|로그인·본인인증 없/.test(t))return '없음';return '?'}
+function prizeOf(segs){let s=segs.find(x=>/^[-·•\s]*(혜택|경품)\s*[:：]/.test(x));if(s)s=s.replace(/^[-·•\s]*(혜택|경품)\s*[:：]\s*/,'');
+  else{s=segs.map(x=>x.split(/[,，]?\s*(?:당첨\s*)?발표/)[0]).find(x=>/\d[\d,]*\s*명|원권|기프티콘|포인트|상품권|쿠폰|아메리카노/.test(x)&&!/마감|출처|신청처|https?:/.test(x))}
+  return s?mask(s.replace(/^[-·•\s]+/,'').replace(/^[^:：]{1,12}[:：]\s*/,'').trim()).slice(0,60):''}
+function annOf(segs,base){const s=segs.find(x=>/발표/.test(x));if(!s)return null;const p=s.slice(s.indexOf('발표'));const d=datesIn(p,base)[0];return d||mask(p.replace(/^발표\s*[:：]?\s*/,'')).slice(0,20)}
+function candItems(m){const base=new Date(m.created_at),L=String(m.body||'').split('\n'),f0=noAt(line1(m.body)),items=[];let sec='',cur=null;
+  const skip=s=>/제외|뺀|답안|답변 초안|공통|참고|정리|다음|요청|보드/.test(s);
+  L.slice(1).forEach(l=>{const t=l.trim();if(!t)return;if(/^■/.test(t)){sec=t;cur=null;return}if(skip(sec))return;
+    let x=/^\d{1,2}[)]\s+(.+)/.exec(t);if(!x&&/후보/.test(sec)){const y=/^[-·•]\s+([^:：]{0,40}?[「『].+)/.exec(t);if(y)x=[0,y[1]]}
+    if(x){cur={head:x[1],lines:[x[1]]};items.push(cur);return}if(cur)cur.lines.push(t)});
+  const std=/\[응모 후보 인계\]/.test(f0);if(std){const r=f0.replace(/^.*?\[응모 후보 인계\]\s*/,'');if(r.split(/\s·\s/).length>=4)items.unshift({head:r,lines:[r],std:true})}
+  return items.map(it=>{const blk=it.lines.join('\n'),h=it.head,P=h.split(/\s·\s/),c={m,auto:true,who:m.sender,id:m.id,at:base};
+    if(it.std||std&&P.length>=5||P.length>=6){c.auto=false;c.name=P[0].replace(/^\d{1,2}[)]\s*/,'');c.org=P[1];{const q=/[「『](.+?)[」』]/.exec(c.name);if(q)c.name=q[1]}c.link=(h.match(/https?:\/\/\S+/)||[''])[0];c.dl=pickDate(P[3]||'',base);c.prize=mask(P[4]||'').slice(0,60);c.ann=P[5]?(datesIn(P[5],base)[0]||mask(P[5]).slice(0,16)):null;c.login=loginOf(P.slice(6).join(' ')||'')}
+    else{const q=/^(.*?)[「『](.+?)[」』]/.exec(h);if(q){c.org=q[1].replace(/^\[[^\]]*\]\s*/,'').trim();c.name=q[2].trim()}else{c.name=h.split(/\s[—–]\s/)[0].trim();c.org=''}
+      const segs=[];blk.split('\n').forEach(l=>l.split(/\s\/\s/).forEach(s=>segs.push(s.trim())));
+      const hs=(h.split(/\s[—–]\s/).slice(1).join(' ').split(/\s\/\s/)[0])||'';
+      let ds=datesIn(hs,base).length?hs:segs.find(s=>/마감|까지/.test(s)&&!/발표/.test(s)&&datesIn(s,base).length);if(!ds)ds=segs.find(s=>/[~～]/.test(s)&&!/발표/.test(s)&&datesIn(s,base).length);
+      c.dl=ds?pickDate(ds.replace(/^.*?마감\s*[:：]?/,''),base):null;c.prize=prizeOf(segs);c.ann=annOf(segs,base);c.login=loginOf(blk);c.link=(blk.match(/https?:\/\/[^\s)」]+/)||[''])[0]}
+    c.name=mask(c.name).slice(0,80);c.org=mask(c.org).slice(0,40);return c})}
+function whyOf(t){for(const [re,w] of [[/중복|이미 (응모|제출)/,'중복'],[/로그인|본인인증/,'로그인 필요'],[/팔로우|SNS|구독|인스타/,'SNS 조건'],[/이용자|이용 경험|대상/,'참여 대상 아님'],[/지역|주민/,'지역 한정'],[/마감/,'마감 지남']])if(re.test(t))return w;return '기타(원글 참고)'}
+function resUnits(m){const L=String(m.body||'').split('\n'),out=[];let st0=null,tail='',cur=null;
+  L.slice(1).forEach(l=>{const t=l.trim();if(!t)return;
+    if(/^■/.test(t)){st0=/제외/.test(t)?'x':/보드|요청|참고|다음|정리/.test(t)?'skip':/제출|응모|완료/.test(t)?'ok':null;tail=(t.split(/\s[—–]\s/)[1]||'');cur=null;return}
+    if(st0==='skip')return;const x=/^\d{1,2}[)]\s+(.+)/.exec(t);
+    if(x){const hd=x[1].split(/\s[—–]\s/),st=/제외|중복|내지 않/.test(hd.slice(1).join(' '))?'x':/완료|제출/.test(hd.slice(1).join(' '))?'ok':st0;cur={m,txt:hd[0]+' '+tail,st,all:x[1]};if(st)out.push(cur);return}
+    if(cur)cur.all+=' '+t});
+  out.forEach(u=>{u.q=(/[「『](.+?)[」』]/.exec(u.txt)||[])[1]||'';u.why=u.st==='x'?whyOf(u.all):''});return out}
+function aplData(){const C=[],R=[],lst=[],no={};
+  msgs.forEach(m=>{if(isCand(m)){const k=/발굴\s*#(\d+)/.exec(line1(m.body));if(k)no[k[1]]=m.id;C.push(...candItems(m))}else if(isRes(m))R.push(...resUnits(m));if(isList(m))String(m.body).split('\n').forEach(l=>{const p=l.replace(/^[-·•\d)\s]+/,'').split(/\s·\s/);if(p.length>=3)lst.push(p[0])})});
+  const refOf=u=>{const f=line1(u.m.body),s=new Set();(f.match(/#\d+/g)||[]).forEach(r=>{const n=r.slice(1);s.add(+n);if(no[n])s.add(no[n])});return s};
+  R.forEach(u=>u.refs=refOf(u));const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  C.forEach((c,i)=>{const key=(c.org||'')+' '+c.name;let best=null,bs=0;
+    R.forEach(u=>{if(u.m.id<c.id)return;const lim=u.refs.has(c.id)?.4:.55;const s=Math.max(u.q?sim(c.name,u.q):0,sim(key,u.txt),sim(c.name,u.txt));if(s>=lim&&s>bs){bs=s;best=u}});
+    const done=R.some(u=>u.refs.has(c.id));
+    if(best){c.st=best.st==='ok'?'응모 완료':'제외';c.why=best.why;c.rid=best.m.id}else{c.st=c.dl&&c.dl<t0?'마감 지남':'대기 중';c.seen=done}
+    for(let j=0;j<i;j++){const o=C[j];if(o.id!==c.id&&sim(key,(o.org||'')+' '+o.name)>=.6){c.dup='#'+o.id;break}}
+    if(!c.dup&&c.st==='대기 중'&&lst.some(n=>sim(c.name,n)>=.6))c.dup='응모 목록'});
+  return C}
+const fmtD=d=>d instanceof Date?`${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`:esc(d||'—');
+function aplRow(c){const now=new Date(),dd=c.dl?Math.ceil((new Date(c.dl.getFullYear(),c.dl.getMonth(),c.dl.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5):null;
+  const st=c.st==='응모 완료'?'<span class="tag green">응모 완료</span>':c.st==='제외'?`<span class="tag gray">제외</span> <span class="muted">${esc(c.why)}</span>`:c.st==='마감 지남'?'<span class="tag gray">마감 지남</span>':'<span class="tag red">대기 중</span>';
+  const nm=c.link?`<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name);
+  return `<tr><td style="white-space:nowrap">${c.dl?fmtD(c.dl):'—'}${dd!==null&&dd>=0&&dd<=2&&c.st==='대기 중'?` <span class="tag red">D-${dd}</span>`:''}</td><td>${nm}${c.auto?' <span class="tag gray" title="예전 자유 형식 글에서 뽑음">자동 추출</span>':''}${c.dup?` <span class="tag" title="이미 올라온 후보나 응모 목록과 이름이 비슷해요">중복 의심 ${esc(c.dup)}</span>`:''}</td><td>${esc(c.org)}</td><td>${esc(c.prize)}</td><td style="white-space:nowrap">${fmtD(c.ann)}</td><td style="white-space:nowrap">${esc(c.login)}</td><td style="white-space:nowrap">${esc(c.who)}</td><td style="white-space:nowrap">${st}</td><td class="muted" style="white-space:nowrap">#${c.id}${c.rid?` → #${c.rid}`:''}</td></tr>`}
+const aplHead='<thead><tr><th>마감</th><th>이벤트</th><th>주최</th><th>경품·인원</th><th>발표</th><th>로그인</th><th>찾은 직원</th><th>상태</th><th>원글</th></tr></thead>';
+const byDl=(a,b)=>(a.dl?a.dl.getTime():9e15)-(b.dl?b.dl.getTime():9e15)||b.id-a.id;
+let aplCache=null;
+function renderApl(){const C=aplData();aplCache=C;const todo=C.filter(c=>c.st==='대기 중').sort(byDl),who={};
+  C.forEach(c=>{const w=who[c.who]||(who[c.who]={n:0,ok:0,x:0,w:0});w.n++;if(c.st==='응모 완료')w.ok++;else if(c.st==='제외')w.x++;else if(c.st==='대기 중')w.w++});
+  $('#aplSum').innerHTML=`<table><thead><tr><th>찾은 직원</th><th>후보</th><th>응모 완료</th><th>제외</th><th>대기 중</th></tr></thead><tbody>${Object.entries(who).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td><td>${v.ok}</td><td>${v.x}</td><td>${v.w}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">아직 응모 후보 글이 없어요.</td></tr>'}</tbody></table>`;
+  $('#aplTodo').innerHTML=todo.length?`<div class="box scroll"><table>${aplHead}<tbody>${todo.map(aplRow).join('')}</tbody></table></div>`:'<p class="muted">처리 안 된 후보가 없어요.</p>';
+  const F=[['all','전체'],['대기 중','대기 중'],['응모 완료','응모 완료'],['제외','제외'],['마감 지남','마감 지남']];
+  $('#aplF').innerHTML=F.map(([k,t])=>`<button class="chip${aplF===k?' on':''}" data-af="${k}">${t} ${k==='all'?C.length:C.filter(c=>c.st===k).length}</button>`).join('');
+  const all=C.filter(c=>aplF==='all'||c.st===aplF).sort(byDl);
+  $('#aplAll').innerHTML=all.length?`<table>${aplHead}<tbody>${all.map(aplRow).join('')}</tbody></table>`:'<p class="muted">해당하는 후보가 없어요.</p>'}
+
 /* ---------- 탭 ---------- */
-const TABS=[['today','오늘'],['board','게시판'],['staff','직원'],['set','설정']];
-function bar(){const n=apvItems().length;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}</button>`).join('');
+const TABS=[['today','오늘'],['board','게시판'],['apply','응모'],['staff','직원'],['set','설정']];
+function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}</button>`).join('');
   $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
-function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderApv();renderHand();renderWho();renderReports();renderBoard();renderCards();renderSet();bar()}
+function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderCards();renderSet();bar()}
 
 document.addEventListener('click',async e=>{const t=e.target;
   const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
   const f=t.closest('[data-f]');if(f){filt=f.dataset.f;renderBoard();return}
+  const af=t.closest('[data-af]');if(af){aplF=af.dataset.af;renderApl();return}
   const iv=t.closest('[data-iv]');if(iv){inv=iv.dataset.iv;renderSet();return}
   const ed=t.closest('[data-ed]');if(ed){edit=ed.dataset.ed;renderEdit();return}
   if(t.id==='eCancel'){edit=null;renderEdit();return}
