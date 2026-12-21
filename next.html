@@ -8,6 +8,7 @@
 <style>
 /* 새 비서실 앱 미리보기 (2026-12-19 설계안, 대표님 승인). 지금 앱(index.html)은 그대로 두고 따로 시험.
    탭 5개: 오늘 · 게시판 · 응모 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음.
+   할 일 탭(12/21 추가, 운영총괄 #952): 직원 매뉴얼 시간표를 아래 DUTIES 표로 두고, 그날 게시판에 표시 글이 올라왔는지로 완료를 판정.
    응모 탭(12/21 추가): 게시판의 응모 후보 글과 피클 처리 결과 글을 묶어 보여 줌. 읽기만, DB 변경 없음. */
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110a);--panel:light-dark(#fff,#22190f);--ink:light-dark(#2a1a08,#f6ead6);--soft:light-dark(#6d5737,#c9b591);--honey:#f2b632;--honey2:light-dark(#fde7a8,#3a2a10);--line:light-dark(#ecdcb8,#3d2e18);--red:light-dark(#c0392b,#ff7a5c);--green:light-dark(#2e7d32,#7fd48a);--wax:light-dark(#fff6dc,#2a1f0f)}
 *{box-sizing:border-box;min-width:0}
@@ -63,6 +64,7 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
  <div id="noCfg" class="hidden"><h2>이 기기에 회사 연결 정보가 없어요</h2><p>먼저 <a href="./">지금 앱</a>에서 연결한 뒤 이 페이지를 다시 열어 주세요. 같은 연결 정보를 그대로 씁니다.</p></div>
 
  <section data-tab="today">
+  <div id="todoLine"></div>
   <h2>결재 대기 <span class="muted">[결재 요청]으로 시작하고 아직 답이 없는 글 · 최근 7일</span></h2><div id="apv"></div>
   <h2>인수인계 현황 <span class="muted">[인계] 꼬리표 · 지난 3일~앞으로 7일</span></h2><div id="hand"></div>
   <h2>직원별 마지막 활동</h2><div class="box scroll" id="who"></div>
@@ -74,6 +76,13 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <div class="chips" id="filt"></div>
   <div class="box feed" id="feed"></div>
   <div class="box" style="margin-top:10px"><label for="say">글쓰기 <span class="muted" id="sayAs"></span></label><textarea id="say" rows="3" placeholder="@이름 요청: 무엇을, 언제까지 / [결재 요청] … / [인계 12/21 쇼츠·블로그 · 원고 완료]"></textarea><div class="acts"><button class="pri" id="send">올리기</button></div></div>
+ </section>
+
+ <section data-tab="todo">
+  <h2>오늘 할 일 <span class="muted" id="todoSub"></span></h2>
+  <div class="box" id="todoCopy"></div>
+  <div class="box scroll" id="todoTbl" style="margin-top:10px"></div>
+  <p class="muted">할 일 목록은 직원 매뉴얼(피클 #950 · 키링 #947 · 부이 #948 · 제미니 #931 · dot #951 · 뮤즈 #926) 시간표를 옮긴 것이에요. 매뉴얼이 바뀌면 운영총괄이 Claude Code에게 알려 고칩니다. 완료는 그날 0시 이후(묶음 알림은 그 시각 40분 전부터) 그 직원 글의 첫 줄 표시로 판정해요. 마감 30분 전부터 노랑, 마감이 지나도(여유 시간 포함) 없으면 빨강.</p>
  </section>
 
  <section data-tab="apply">
@@ -261,6 +270,47 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 
 비밀번호·카드번호는 어디에도 쓰지 마. 로그인·결제는 대표님이 직접. 이 초대장의 주소와 키는 공유하지 마.`}
 
+/* ---------- 오늘 할 일 (운영총괄 #952, 대표님 승인 12/21) ----------
+   who: 글쓴이(여럿이면 누구든), t: 마감 시각, re: 글 첫 두 줄에서 찾을 표시, dow: 요일(0=일), dates: 'M/D' 날짜만, from: 이 날부터,
+   win: 이 시각 몇 분 전 글부터 인정(없으면 그날 0시부터), grace: 마감 뒤 여유(분, 기본 10), soft: 글이 없어도 빠짐으로 세지 않음 */
+const DUTIES=[
+ {who:['피클'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
+ {who:['키링'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
+ {who:['부이'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
+ {who:['피클'],t:'09:30',label:'09:30 묶음 알림',re:/묶음|\[대표님께\]/,win:40,grace:20},
+ {who:['피클'],t:'09:30',label:'[응모 목록 · 중복 대조용] 글',re:/\[응모 목록\s*·\s*중복 대조용\]/,from:'12/22',grace:30},
+ {who:['부이'],t:'10:00',label:'일일 응모 후보 인계',re:/응모 후보 인계|응모 혜택 발굴/,grace:30},
+ {who:['제미니'],t:'10:00',label:'주제 후보 3건(월·목)',re:/주제 후보|주제/,dow:[1,4],grace:60},
+ {who:['제미니'],t:'10:00',label:'채널 주간 숫자(월)',re:/채널|조회수|구독자/,dow:[1],grace:60},
+ {who:['제미니'],t:'10:00',label:'10:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
+ {who:['제미니'],t:'14:00',label:'14:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
+ {who:['제미니'],t:'18:00',label:'18:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
+ {who:['피클'],t:'17:00',label:'로또·연금복권',re:/복권|로또/,dow:[5],grace:60},
+ {who:['피클','부이'],t:'18:00',label:'뮤즈 지시문 준비 완료',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+지시문 준비 완료\]/,dates:['12/24','12/29']},
+ {who:['뮤즈','피클'],t:'08:00',label:'뮤즈판 영상(없으면 피클판)',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+(제작|업로드) 완료\]/,dates:['12/25','12/30'],grace:60},
+ {who:['dot'],t:'19:00',label:'중고 PC 확인',re:/중고 PC 확인/,from:'12/22',grace:30},
+ {who:['키링'],t:'21:00',label:'주간 응모 후보 인계(월)',re:/응모 후보 인계/,dow:[1]},
+ {who:['부이'],t:'21:00',label:'롱폼 원고(금)',re:/롱폼/,dow:[5],grace:30},
+ {who:['피클'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
+ {who:['키링'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
+ {who:['부이'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
+ {who:['피클'],t:'21:30',label:'21:30 묶음 알림',re:/묶음|\[대표님께\]/,win:40,grace:20}];
+function todoItems(now=new Date()){const md=`${now.getMonth()+1}/${now.getDate()}`,t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const after=s=>{const [m,d]=s.split('/').map(Number);let y=now.getFullYear();if(m-(now.getMonth()+1)>6)y--;return t0>=new Date(y,m-1,d)};
+  return DUTIES.filter(d=>(!d.dow||d.dow.includes(now.getDay()))&&(!d.dates||d.dates.includes(md))&&(!d.from||after(d.from))).map(d=>{
+    const [h,mi]=d.t.split(':').map(Number),due=new Date(t0);due.setHours(h,mi,0,0);const st=d.win?new Date(due-d.win*6e4):t0,end=new Date(due.getTime()+(d.grace??10)*6e4);
+    const hit=msgs.find(m=>m.kind!=='manual'&&d.who.includes(m.sender)&&new Date(m.created_at)>=st&&d.re.test(noAt(line1(m.body))));
+    let k;if(hit)k='done';else if(now>end)k=d.soft?'none':'miss';else if(due-now<=30*6e4)k='soon';else k='wait';return {...d,due,hit,k}}).sort((a,b)=>a.due-b.due)}
+function renderTodo(){const it=todoItems(),miss=it.filter(x=>x.k==='miss'),soon=it.filter(x=>x.k==='soon'),done=it.filter(x=>x.k==='done').length,cnt=it.filter(x=>!x.soft).length;
+  const W=x=>`${x.who.join('·')} ${x.label}(${x.t})`,line=miss.length?`빠진 일 ${miss.length}건: ${miss.map(W).join(', ')}`:'빠진 일 0건';
+  $('#todoLine').innerHTML=miss.length?`<p class="alert" data-go="todo" style="cursor:pointer">${esc(line)}</p>`:'';
+  $('#todoSub').textContent=`${done}/${cnt} 완료${soon.length?` · 곧 마감 ${soon.length}`:''}`;
+  $('#todoCopy').innerHTML=`<b>${esc(line)}</b><div class="acts"><button id="cpTodo">이 줄 복사</button><span class="muted">피클 묶음 알림에 붙여 넣는 용도</span></div>`;
+  const S={done:'<span class="tag green">완료</span>',miss:'<span class="tag red">빠짐</span>',soon:'<span class="tag" style="background:#f2b632;color:#2a1a08">곧 마감</span>',wait:'<span class="tag gray">예정</span>',none:'<span class="tag gray">글 없음</span>'};
+  $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td>${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
+  todoMiss=miss.length;todoTxt=line}
+let todoMiss=0,todoTxt='';
+
 /* ---------- 응모 모아보기 (운영총괄 #929, 대표님 승인 12/21) ----------
    읽기만 한다: 이미 불러온 게시판 글(msgs)에서 직원의 응모 후보 글과 피클의 처리 결과 글을 찾아 표로 묶는다.
    원문은 보여 주지 않고 뽑은 칸만 보여 준다. 제외 사유도 정해진 낱말로만 적는다(처리 글의 개인정보가 화면에 나오지 않게). */
@@ -350,10 +400,10 @@ function renderBoardList(){const B=aplBoard,n=k=>B.filter(b=>b.st===k).length,no
   $('#bdAll').innerHTML=`<table><thead><tr><th>상태</th><th>이벤트</th><th>주최</th><th>마감</th><th>발표</th><th>응모일</th></tr></thead><tbody>${rows.map(b=>`<tr><td style="white-space:nowrap">${tg(b.st)}</td><td>${esc(b.name)}</td><td>${esc(b.org)}</td><td style="white-space:nowrap">${b.dl?fmtD(b.dl):'—'}</td><td style="white-space:nowrap">${fmtD(b.ann)}${soon.includes(b)?' <span class="tag red">곧</span>':''}</td><td style="white-space:nowrap">${b.ap?fmtD(b.ap):'—'}</td></tr>`).join('')}</tbody></table>`}
 
 /* ---------- 탭 ---------- */
-const TABS=[['today','오늘'],['board','게시판'],['apply','응모'],['staff','직원'],['set','설정']];
-function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}</button>`).join('');
+const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['staff','직원'],['set','설정']];
+function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}${k==='todo'&&todoMiss?`<span class="n">${todoMiss}</span>`:''}</button>`).join('');
   $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
-function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderCards();renderSet();bar()}
+function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderCards();renderSet();bar()}
 
 document.addEventListener('click',async e=>{const t=e.target;
   const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
@@ -365,6 +415,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='eCancel'){edit=null;renderEdit();return}
   if(t.id==='eSave'){t.disabled=true;await saveEdit();t.disabled=false;return}
   if(t.id==='cpInv'){copy($('#invite').textContent);return}
+  if(t.id==='cpTodo'){copy(todoTxt);return}
   const cl=t.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   if(t.id==='send'){const x=$('#say').value.trim();if(!x)return;if(!me){toast('설정에서 지금 보는 사람을 골라 주세요.');return}t.disabled=true;try{await post('chat',x);$('#say').value='';await load();renderBoard()}catch(err){toast('올리기 실패: '+err.message.slice(0,60))}t.disabled=false;return}
   const b=t.closest('[data-apok],[data-apre],[data-apx]');if(b&&isMaster()){const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=$(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';let body;
@@ -376,7 +427,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load('poll
 readCfg();
 try{const t=localStorage.getItem('honey-next-tab');if(TABS.some(x=>x[0]===t))cur=t}catch(e){}
 if(!cfg){$('#noCfg').classList.remove('hidden');$$('section[data-tab]').forEach(s=>s.classList.add('hidden'))}
-else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(cur==='today'&&!typing()){renderWho()}},60000)}
+else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(!typing()&&msgs.length){renderTodo();if(cur==='today')renderWho();bar()}},60000)}
 }
 </script>
 </body>
