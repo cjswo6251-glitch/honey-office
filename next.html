@@ -82,7 +82,7 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <h2>오늘 할 일 <span class="muted" id="todoSub"></span></h2>
   <div class="box" id="todoCopy"></div>
   <div class="box scroll" id="todoTbl" style="margin-top:10px"></div>
-  <p class="muted">할 일 목록은 직원 매뉴얼(피클 #950 · 키링 #947 · 부이 #948 · 제미니 #931 · dot #951 · 뮤즈 #926) 시간표를 옮긴 것이에요. 매뉴얼이 바뀌면 운영총괄이 Claude Code에게 알려 고칩니다. 완료는 그날 0시 이후(묶음 알림은 그 시각 40분 전부터) 그 직원 글의 첫 줄 표시로 판정해요. 마감 30분 전부터 노랑, 마감이 지나도(여유 시간 포함) 없으면 빨강.</p>
+  <p class="muted">할 일 목록은 직원 매뉴얼(피클 #956 · 키링 #947 · 부이 #958 · 제미니 #957 · dot #951 · 뮤즈 #926) 시간표를 옮긴 것이에요. 매뉴얼이 바뀌면 운영총괄이 Claude Code에게 알려 고칩니다. 완료는 그날 0시 이후(묶음 알림은 그 시각 40분 전부터) 그 직원 글의 첫 줄 표시로 판정해요. 마감 30분 전부터 노랑, 마감이 지나도(여유 시간 포함) 없으면 빨강.</p>
  </section>
 
  <section data-tab="apply">
@@ -271,30 +271,31 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 비밀번호·카드번호는 어디에도 쓰지 마. 로그인·결제는 대표님이 직접. 이 초대장의 주소와 키는 공유하지 마.`}
 
 /* ---------- 오늘 할 일 (운영총괄 #952, 대표님 승인 12/21) ----------
+   첫 줄 표시는 운영총괄 #959에서 확정(매뉴얼 피클 #956·제미니 #957·부이 #958).
    who: 글쓴이(여럿이면 누구든), t: 마감 시각, re: 글 첫 두 줄에서 찾을 표시, dow: 요일(0=일), dates: 'M/D' 날짜만, from: 이 날부터,
    win: 이 시각 몇 분 전 글부터 인정(없으면 그날 0시부터), grace: 마감 뒤 여유(분, 기본 10), soft: 글이 없어도 빠짐으로 세지 않음 */
 const DUTIES=[
  {who:['피클'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
  {who:['키링'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
  {who:['부이'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
- {who:['피클'],t:'09:30',label:'09:30 묶음 알림',re:/묶음|\[대표님께\]/,win:40,grace:20},
+ {who:['피클'],t:'09:30',label:'09:30 묶음 알림',re:/\[묶음 알림 09:30/,win:40,grace:20},
  {who:['피클'],t:'09:30',label:'[응모 목록 · 중복 대조용] 글',re:/\[응모 목록\s*·\s*중복 대조용\]/,from:'12/22',grace:30},
  {who:['부이'],t:'10:00',label:'일일 응모 후보 인계',re:/응모 후보 인계|응모 혜택 발굴/,grace:30},
- {who:['제미니'],t:'10:00',label:'주제 후보 3건(월·목)',re:/주제 후보|주제/,dow:[1,4],grace:60},
- {who:['제미니'],t:'10:00',label:'채널 주간 숫자(월)',re:/채널|조회수|구독자/,dow:[1],grace:60},
+ {who:['제미니'],t:'10:00',label:'주제 후보 3건(월·목)',re:/\[주제 후보\s*·\s*제미니/,dow:[1,4],grace:60},
+ {who:['제미니'],t:'10:00',label:'채널 주간 숫자(월)',re:/\[채널 숫자\s*·\s*제미니/,dow:[1],grace:60},
  {who:['제미니'],t:'10:00',label:'10:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
  {who:['제미니'],t:'14:00',label:'14:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
  {who:['제미니'],t:'18:00',label:'18:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
- {who:['피클'],t:'17:00',label:'로또·연금복권',re:/복권|로또/,dow:[5],grace:60},
+ {who:['피클'],t:'17:00',label:'로또·연금복권',re:/\[복권 구매/,dow:[5],grace:60},
  {who:['피클','부이'],t:'18:00',label:'뮤즈 지시문 준비 완료',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+지시문 준비 완료\]/,dates:['12/24','12/29']},
  {who:['뮤즈','피클'],t:'08:00',label:'뮤즈판 영상(없으면 피클판)',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+(제작|업로드) 완료\]/,dates:['12/25','12/30'],grace:60},
  {who:['dot'],t:'19:00',label:'중고 PC 확인',re:/중고 PC 확인/,from:'12/22',grace:30},
- {who:['키링'],t:'21:00',label:'주간 응모 후보 인계(월)',re:/응모 후보 인계/,dow:[1]},
- {who:['부이'],t:'21:00',label:'롱폼 원고(금)',re:/롱폼/,dow:[5],grace:30},
+ {who:['키링'],t:'21:00',label:'주간 응모 후보 인계(월)',re:/\[응모 후보 인계\]|응모 후보 인계/,dow:[1]},
+ {who:['부이'],t:'21:00',label:'롱폼 원고(금)',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+롱폼\s+·\s+원고 완료\]/,dow:[5],grace:30},
  {who:['피클'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
  {who:['키링'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
  {who:['부이'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
- {who:['피클'],t:'21:30',label:'21:30 묶음 알림',re:/묶음|\[대표님께\]/,win:40,grace:20}];
+ {who:['피클'],t:'21:30',label:'21:30 묶음 알림',re:/\[묶음 알림 21:30/,win:40,grace:20}];
 function todoItems(now=new Date()){const md=`${now.getMonth()+1}/${now.getDate()}`,t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const after=s=>{const [m,d]=s.split('/').map(Number);let y=now.getFullYear();if(m-(now.getMonth()+1)>6)y--;return t0>=new Date(y,m-1,d)};
   return DUTIES.filter(d=>(!d.dow||d.dow.includes(now.getDay()))&&(!d.dates||d.dates.includes(md))&&(!d.from||after(d.from))).map(d=>{
@@ -305,7 +306,7 @@ function renderTodo(){const it=todoItems(),miss=it.filter(x=>x.k==='miss'),soon=
   const W=x=>`${x.who.join('·')} ${x.label}(${x.t})`,line=miss.length?`빠진 일 ${miss.length}건: ${miss.map(W).join(', ')}`:'빠진 일 0건';
   $('#todoLine').innerHTML=miss.length?`<p class="alert" data-go="todo" style="cursor:pointer">${esc(line)}</p>`:'';
   $('#todoSub').textContent=`${done}/${cnt} 완료${soon.length?` · 곧 마감 ${soon.length}`:''}`;
-  $('#todoCopy').innerHTML=`<b>${esc(line)}</b><div class="acts"><button id="cpTodo">이 줄 복사</button><span class="muted">피클 묶음 알림에 붙여 넣는 용도</span></div>`;
+  $('#todoCopy').innerHTML=`<b>${esc(line)}</b>`;
   const S={done:'<span class="tag green">완료</span>',miss:'<span class="tag red">빠짐</span>',soon:'<span class="tag" style="background:#f2b632;color:#2a1a08">곧 마감</span>',wait:'<span class="tag gray">예정</span>',none:'<span class="tag gray">글 없음</span>'};
   $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td>${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
   todoMiss=miss.length;todoTxt=line}
@@ -415,7 +416,6 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='eCancel'){edit=null;renderEdit();return}
   if(t.id==='eSave'){t.disabled=true;await saveEdit();t.disabled=false;return}
   if(t.id==='cpInv'){copy($('#invite').textContent);return}
-  if(t.id==='cpTodo'){copy(todoTxt);return}
   const cl=t.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   if(t.id==='send'){const x=$('#say').value.trim();if(!x)return;if(!me){toast('설정에서 지금 보는 사람을 골라 주세요.');return}t.disabled=true;try{await post('chat',x);$('#say').value='';await load();renderBoard()}catch(err){toast('올리기 실패: '+err.message.slice(0,60))}t.disabled=false;return}
   const b=t.closest('[data-apok],[data-apre],[data-apx]');if(b&&isMaster()){const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=$(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';let body;
