@@ -357,9 +357,11 @@ function resUnits(m){const L=String(m.body||'').split('\n'),out=[];let st0=null,
   out.forEach(u=>{u.q=(/[「『](.+?)[」』]/.exec(u.txt)||[])[1]||'';u.why=u.st==='x'?whyOf(u.all):''});return out}
 /* 피클 응모 보드 목록 글(#936 형식): 이벤트명 · 주최 · 마감 · 상태 · 발표일 · 응모일. 같은 이름은 나중 글이 이김. */
 function boardRows(){const map=new Map();msgs.forEach(m=>{if(!isList(m))return;const base=new Date(m.created_at);
-  String(m.body).split('\n').slice(1).forEach(l=>{const p=l.replace(/^\s*(?:[-·•]|\d{1,3}[).])\s*/,'').split(/\s·\s/).map(x=>x.trim());if(p.length<4||!p[0])return;
-    const st=((p[3].match(/미당첨|낙첨|당첨|대기|제외/)||[''])[0]).replace('미당첨','낙첨');if(!st)return;
-    map.set(norm(p[0]),{name:mask(p[0]).slice(0,80),org:mask(p[1]).slice(0,40),dl:pickDate(p[2],base),st,ann:p[4]?(datesIn(p[4],base)[0]||mask(p[4]).slice(0,12)):null,ap:p[5]?(datesIn(p[5],base)[0]||null):null,id:m.id})})});return [...map.values()]}
+  String(m.body).split('\n').slice(1).forEach(l=>{const p=l.replace(/^\s*(?:[-·•]|\d{1,3}[).])\s*/,'').split(/\s·\s/).map(x=>x.trim().replace(/^(?:마감|상태|발표일?|응모일?)\s*\((.*)\)$/,'$1'));if(p.length<4||!p[0])return;
+    // 상태 칸 위치로 나머지를 나눔(주최 이름에 ' · '가 들어가도 칸이 밀리지 않게)
+    let si=-1;for(let j=3;j<p.length;j++)if(/^(?:상태\s*\(?\s*)?(?:미당첨|낙첨|당첨|대기|제외)\)?$/.test(p[j])){si=j;break}if(si<0)return;
+    const st=p[si].match(/미당첨|낙첨|당첨|대기|제외/)[0].replace('미당첨','낙첨'),an=p[si+1],ad=p[si+2];
+    map.set(norm(p[0]),{name:mask(p[0]).slice(0,80),org:mask(p.slice(1,si-1).join(' · ')).slice(0,40),dl:pickDate(p[si-1],base),st,ann:an?(datesIn(an,base)[0]||mask(an).slice(0,12)):null,ap:ad?(datesIn(ad,base)[0]||null):null,id:m.id})})});return [...map.values()]}
 function aplData(){const C=[],R=[],no={},B=boardRows(),lst=B.map(b=>b.name);
   msgs.forEach(m=>{if(isCand(m)){const k=/발굴\s*#(\d+)/.exec(line1(m.body));if(k)no[k[1]]=m.id;C.push(...candItems(m))}else if(isRes(m))R.push(...resUnits(m))});
   const refOf=u=>{const f=line1(u.m.body),s=new Set();(f.match(/#\d+/g)||[]).forEach(r=>{const n=r.slice(1);s.add(+n);if(no[n])s.add(no[n])});return s};
