@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 회사 앱(honey-office의 next.html·index.html·ping.html)을 고친 뒤 push 전과 배포 뒤에 스스로 시험하는 순서. 앱 파일을 고쳤거나 "검증해", "확인해"라는 말을 들었을 때 쓴다.
+description: 회사 앱(honey-office의 next.html·index.html·ping.html)을 고친 뒤 push 전과 배포 뒤에 스스로 시험하는 순서. 앱 파일을 고쳤거나 "앱 검증해"라는 말을 들었을 때만 쓴다. 게시판 글이나 모의투자를 확인할 때는 쓰지 않는다.
 ---
 
 # 회사 앱 스스로 검증
