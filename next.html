@@ -276,10 +276,6 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
    until: 이 날까지, skip: 쉬는 날, body: 글 전체에 이 말도 있어야 완료. 날짜는 'YYYY-MM-DD'로 적으면 그 해에만 맞음(12/27 업무 재배치 #1092~#1099부터 사용),
    win: 이 시각 몇 분 전 글부터 인정(없으면 그날 0시부터), grace: 마감 뒤 여유(분, 기본 10), soft: 글이 없어도 빠짐으로 세지 않음 */
 const DUTIES=[
- {who:['피클'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
- {who:['키링'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
- {who:['부이'],t:'09:00',label:'오전 보고',re:/\[오전 보고/,grace:15},
- {who:['피클'],t:'09:30',label:'09:30 묶음 알림',re:/\[묶음 알림 09:30/,win:40,grace:20},
  {who:['피클'],t:'09:30',label:'[응모 목록 · 중복 대조용] 글',re:/\[응모 목록\s*·\s*중복 대조용\]/,from:'12/22',grace:30},
  {who:['부이'],t:'10:00',label:'일일 응모 후보 인계',re:/응모 후보 인계|응모 혜택 발굴/,until:'2026-12-26',grace:30},
  {who:['제미니'],t:'10:00',label:'주제 후보 3건(월·목)',re:/\[주제 후보\s*·\s*제미니/,dow:[1,4],grace:60},
@@ -314,7 +310,7 @@ function renderTodo(){const it=todoItems(),miss=it.filter(x=>x.k==='miss'),soon=
   $('#todoSub').textContent=`${done}/${cnt} 완료${soon.length?` · 곧 마감 ${soon.length}`:''}`;
   $('#todoCopy').innerHTML=`<b>${esc(line)}</b>`;
   const S={done:'<span class="tag green">완료</span>',miss:'<span class="tag red">빠짐</span>',soon:'<span class="tag" style="background:#f2b632;color:#2a1a08">곧 마감</span>',wait:'<span class="tag gray">예정</span>',none:'<span class="tag gray">글 없음</span>'};
-  $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td>${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
+  $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td style="white-space:nowrap">${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
   todoMiss=miss.length;todoTxt=line}
 let todoMiss=0,todoTxt='';
 
