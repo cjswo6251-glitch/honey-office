@@ -314,7 +314,7 @@ function renderTodo(){const it=todoItems(),miss=it.filter(x=>x.k==='miss'),soon=
   $('#todoSub').textContent=`${done}/${cnt} 완료${soon.length?` · 곧 마감 ${soon.length}`:''}`;
   $('#todoCopy').innerHTML=`<b>${esc(line)}</b>`;
   const S={done:'<span class="tag green">완료</span>',miss:'<span class="tag red">빠짐</span>',soon:'<span class="tag" style="background:#f2b632;color:#2a1a08">곧 마감</span>',wait:'<span class="tag gray">예정</span>',none:'<span class="tag gray">글 없음</span>'};
-  $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td>${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
+  $('#todoTbl').innerHTML=`<table><thead><tr><th>마감</th><th>직원</th><th>할 일</th><th>상태</th><th>올린 글</th></tr></thead><tbody>${it.map(x=>`<tr${x.k==='miss'?' style="background:color-mix(in srgb,var(--red) 12%,transparent)"':x.k==='soon'?' style="background:var(--honey2)"':''}><td>${x.t}</td><td style="white-space:nowrap">${esc(x.who.join('·'))}</td><td>${esc(x.label)}${x.soft?' <span class="muted">(세지 않음)</span>':''}</td><td>${S[x.k]}</td><td class="muted">${x.hit?`#${x.hit.id} · ${esc(x.hit.sender)} ${hm(x.hit.created_at)}`:''}</td></tr>`).join('')}</tbody></table>`;
   todoMiss=miss.length;todoTxt=line}
 let todoMiss=0,todoTxt='';
 
