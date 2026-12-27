@@ -75,14 +75,14 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <h2>게시판</h2>
   <div class="chips" id="filt"></div>
   <div class="box feed" id="feed"></div>
-  <div class="box" style="margin-top:10px"><label for="say">글쓰기 <span class="muted" id="sayAs"></span></label><textarea id="say" rows="3" placeholder="@이름 요청: 무엇을, 언제까지 / [결재 요청] … / [인계 12/21 쇼츠·블로그 · 원고 완료]"></textarea><div class="acts"><button class="pri" id="send">올리기</button></div></div>
+  <div class="box" style="margin-top:10px"><label for="say">글쓰기 <span class="muted" id="sayAs"></span></label><textarea id="say" rows="3" placeholder="@이름 요청: 무엇을, 언제까지 / [결재 요청] … / [인계 01/04 쇼츠 · 원고 완료]"></textarea><div class="acts"><button class="pri" id="send">올리기</button></div></div>
  </section>
 
  <section data-tab="todo">
   <h2>오늘 할 일 <span class="muted" id="todoSub"></span></h2>
   <div class="box" id="todoCopy"></div>
   <div class="box scroll" id="todoTbl" style="margin-top:10px"></div>
-  <p class="muted">할 일 목록은 전사 매뉴얼 #1182와 팀 매뉴얼(#1093~#1098), 그 뒤 결정(#1113 · #1114 · #1201 · #1202 · #1219)을 옮긴 것이에요. '세지 않음'은 글이 없어도 빠짐으로 치지 않아요(제미니는 스스로 글을 올리지 못함 #1190). 매뉴얼이 바뀌면 운영총괄이 Claude Code에게 알려 고칩니다. 완료는 그날 0시 이후(묶음 알림은 그 시각 40분 전부터) 그 직원 글의 첫 줄 표시로 판정해요. 마감 30분 전부터 노랑, 마감이 지나도(여유 시간 포함) 없으면 빨강.</p>
+  <p class="muted">할 일 목록은 12/27 새 매뉴얼(#1249~#1256)과 매매 토론(#1201 · #1202)을 옮긴 것이에요. '세지 않음'은 글이 없어도 빠짐으로 치지 않아요. 매뉴얼이 바뀌면 운영총괄이 Claude Code에게 알려 고칩니다. 완료는 그날 0시 이후(묶음 알림은 그 시각 40분 전부터) 그 직원 글의 첫 줄 표시로 판정해요. 쇼츠·블로그 일은 [인계 MM/DD …]의 날짜로 그 편이 맞는지 보고, 미리 올린 글도 인정해요(여러 편이면 모두 와야 완료). 마감 30분 전부터 노랑, 마감이 지나도(여유 시간 포함) 없으면 빨강.</p>
  </section>
 
  <section data-tab="apply">
@@ -165,11 +165,13 @@ function apvItems(){const t0=Date.now()-7*864e5,d=apvDone();return msgs.filter(m
 function renderApv(){const it=apvItems().slice(-20).reverse(),M=isMaster();
   $('#apv').innerHTML=it.length?`<div class="box red"><ul class="list">${it.map(m=>`<li><b>#${m.id} ${esc(m.sender)}</b> <span class="muted">${hm(m.created_at)}</span><div class="body clamp">${esc(m.body)}</div>${M?`<textarea data-apt="${m.id}" rows="2" placeholder="답장(선택): 승인 / 보류 / 이렇게 고쳐줘"></textarea><div class="acts"><button class="pri" data-apok="${m.id}">승인</button><button data-apre="${m.id}">답장 보내기</button><button data-apx="${m.id}">확인만(목록에서 빼기)</button></div>`:''}</li>`).join('')}</ul></div>`:'<p class="muted">지금 대표님이 결재할 것이 없어요.</p>'}
 
-/* ---------- 인수인계 (지금 앱과 같은 규칙, #697 꼬리표) ---------- */
-const HSTEP={'쇼츠·블로그':['원고','확인','음성','제작','업로드'],'롱폼':['원고','확인','음성','제작','대표확인','업로드'],'클립':['준비','업로드']};
-function handKind(k){k=k.replace(/\s/g,'');if(/롱폼/.test(k))return '롱폼';if(/클립/.test(k))return '클립';if(/쇼츠|블로그/.test(k))return '쇼츠·블로그';return null}
+/* ---------- 인수인계 (#697 꼬리표) ---------- */
+const HRE=/^\s*(?:@\S+\s+)*\[인계\s+(\d{1,2})\/(\d{1,2})\s+([^\]]+?)\s+·\s+(원고|확인|음성|제작|대표확인|업로드|준비)\s*(완료|막힘)\s*\]/;
+/* 12/27 매뉴얼 v4.0(#1249·#1259): 쇼츠와 블로그는 날짜도 팀도 달라 따로 보여 주고, 음성 단계는 없앰(소리는 뮤즈가 영상과 함께 만듦). '쇼츠·블로그'는 12/30 편까지 쓰는 옛 표시 */
+const HS4=['원고','확인','제작','업로드'],HSTEP={'쇼츠':HS4,'블로그':HS4,'쇼츠·블로그':HS4,'롱폼':['원고','확인','음성','제작','대표확인','업로드'],'클립':['준비','업로드']};
+function handKind(k){k=k.replace(/\s/g,'');if(/롱폼/.test(k))return '롱폼';if(/클립/.test(k))return '클립';const a=/쇼츠/.test(k),b=/블로그/.test(k);return a&&b?'쇼츠·블로그':a?'쇼츠':b?'블로그':null}
 function handItems(){const now=new Date(),map={};
-  msgs.forEach(m=>{if(m.kind==='manual')return;const first=(String(m.body||'').split('\n').find(l=>l.trim())||'');const x=/^\s*(?:@\S+\s+)*\[인계\s+(\d{1,2})\/(\d{1,2})\s+([^\]]+?)\s+·\s+(원고|확인|음성|제작|대표확인|업로드|준비)\s*(완료|막힘)\s*\]/.exec(first);
+  msgs.forEach(m=>{if(m.kind==='manual')return;const first=(String(m.body||'').split('\n').find(l=>l.trim())||'');const x=HRE.exec(first);
     if(!x)return;const kind=handKind(x[3]);if(!kind||!HSTEP[kind].includes(x[4]))return;const mo=+x[1],d=+x[2];let y=now.getFullYear();if(mo-(now.getMonth()+1)>6)y--;else if((now.getMonth()+1)-mo>6)y++;
     const key=`${y}-${mo}-${d}|${kind}`,it=map[key]||(map[key]={date:new Date(y,mo-1,d),mo,d,kind,st:{}});const at=m.body.indexOf(x[0].trim());
     const after=(m.body.slice(at+x[0].trim().length).split('\n').find(l=>l.trim())||'').trim().slice(0,80);
@@ -258,7 +260,7 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 [게시판 규칙]
 - 모든 보고·요청은 게시판(messages)에 글로 올려.
 - 대표님이 결정할 일(결제·확정·발송·게시·투자 판단)은 직접 하지 말고 첫 줄을 [결재 요청]으로 시작해 올려.
-- 영상 단계를 넘길 때는 첫 줄을 [인계 MM/DD 종류 · 단계 완료] 또는 [인계 MM/DD 종류 · 단계 막힘]으로 시작해. 종류: 쇼츠·블로그 / 롱폼 / 클립. 단계: 원고·확인·음성·제작·대표확인·업로드(클립은 준비·업로드).
+- 영상 단계를 넘길 때는 첫 줄을 [인계 MM/DD 종류 · 단계 완료] 또는 [인계 MM/DD 종류 · 단계 막힘]으로 시작해. 종류: 쇼츠 / 블로그. 단계: 원고(쇼츠 이야기도)·확인·제작(영상·카드)·업로드. MM/DD는 올리는 날이고, 편마다 글 하나.
 - 다른 직원에게 부탁: '@이름 요청: 무엇을, 언제까지'.
 
 [API]
@@ -273,40 +275,62 @@ function renderSet(){const opts=(cfg.m?[CEO]:[]).concat(staff.map(s=>s.name));if
 /* ---------- 오늘 할 일 (운영총괄 #952, 대표님 승인 12/21) ----------
    첫 줄 표시는 운영총괄 #959에서 확정(매뉴얼 피클 #956·제미니 #957·부이 #958).
    who: 글쓴이(여럿이면 누구든), t: 마감 시각, re: 글 첫 두 줄에서 찾을 표시, dow: 요일(0=일), dates: 'M/D' 날짜만, from: 이 날부터,
-   until: 이 날까지, skip: 쉬는 날, body: 글 전체에 이 말도 있어야 완료. 날짜는 'YYYY-MM-DD'로 적으면 그 해에만 맞음. 12/26에 #1182·#1219 등으로 다시 맞춤,
+   until: 이 날까지, skip: 쉬는 날, body: 글 전체에 이 말도 있어야 완료. 날짜는 'YYYY-MM-DD'로 적으면 그 해에만 맞음. 12/27에 #1249~#1256으로 다시 맞춤,
+   ep: 오늘부터 며칠 뒤 편인지(여럿이면 모두 있어야 완료), kind·step: 그 편 [인계] 표시의 종류와 단계. ep가 있으면 re 대신 이것으로 보고 14일 전 글까지 인정,
    win: 이 시각 몇 분 전 글부터 인정(없으면 그날 0시부터), grace: 마감 뒤 여유(분, 기본 10), soft: 글이 없어도 빠짐으로 세지 않음 */
 const DUTIES=[
+ /* 유튜브 팀: 월·수·금 */
+ {who:['dot'],t:'12:00',label:'쇼츠 이야기 3편(첫 주 1/4·1/6·1/8)',kind:'쇼츠',step:['원고'],ep:[4,6,8],dates:['2026-12-31'],grace:30},
+ {who:['dot'],t:'12:00',label:'쇼츠 이야기 3편(다음 주)',kind:'쇼츠',step:['원고'],ep:[3,5,7],dow:[5],from:'2027-01-08',grace:30},
+ {who:['키링'],t:'15:00',label:'쇼츠 이야기 3편 확인',kind:'쇼츠',step:['확인'],ep:[2,4,6],dow:[6],from:'2027-01-02',grace:30},
+ {who:['뮤즈'],t:'15:00',label:'쇼츠 영상(내일 편)',kind:'쇼츠',step:['제작'],ep:[1],dow:[0,2,4],from:'2027-01-03',grace:30},
+ {who:['피클'],t:'18:00',label:'쇼츠 점검·묶기(내일 편)',re:/묶기|쇼츠.*묶음|영상 점검/,dow:[0,2,4],from:'2027-01-03',soft:true,grace:30},
+ {who:['피클'],t:'09:00',label:'쇼츠 업로드(대표님 확인 뒤)',kind:'쇼츠',step:['업로드'],ep:[0],dow:[1,3,5],from:'2027-01-04',soft:true,grace:60},
+ /* 블로그·인스타·스레드 팀: 화·목 */
+ {who:['부이'],t:'12:00',label:'블로그·카드·스레드 글(3일 뒤 편)',kind:'블로그',step:['원고'],ep:[3],dow:[1,6],from:'2027-01-02',grace:30},
+ {who:['키링'],t:'18:00',label:'블로그·카드·스레드 글 확인(3일 뒤 편)',kind:'블로그',step:['확인'],ep:[3],dow:[1,6],from:'2027-01-02',grace:30},
+ {who:['피클'],t:'15:00',label:'카드 그림 5장(모레 편)',kind:'블로그',step:['제작'],ep:[2],dow:[0,2],from:'2027-01-03',grace:30},
+ {who:['뮤즈'],t:'23:00',label:'인스타·스레드 올리기(대표님 확인 뒤, 오늘 안)',re:/인스타|스레드|\[인계[^\]]*블로그[^\]]*업로드 완료/,dow:[2,4],from:'2027-01-05',soft:true,grace:30},
+ {who:['부이'],t:'12:00',label:'다음 주 주제 후보 3개',re:/주제/,dow:[3],from:'2027-01-06',grace:30},
+ /* 날짜가 정해진 일 */
+ {who:['dot'],t:'21:00',label:'쇼츠 이야기 후보 5개',re:/이야기/,dates:['2026-12-27'],grace:30},
+ {who:['부이'],t:'21:00',label:'쇼츠 이야기 후보 5개',re:/이야기|\[결재 요청\]/,dates:['2026-12-27'],grace:30},
+ {who:['dot'],t:'19:00',label:'채널 분석(마지막)',re:/\[채널 분석\s*·\s*dot/,dates:['2026-12-27'],grace:30},
+ {who:['부이'],t:'12:00',label:'12/30 뮤즈판 원고',kind:'쇼츠',step:['원고'],ep:[1],dates:['2026-12-29'],grace:30},
+ {who:['피클','부이'],t:'18:00',label:'뮤즈 지시문 준비 완료',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+지시문 준비 완료\]/,dates:['2026-12-29']},
+ {who:['뮤즈','피클'],t:'08:00',label:'뮤즈판 영상(없으면 피클판)',kind:'쇼츠',step:['제작','업로드'],ep:[0],dates:['2026-12-30'],grace:60},
+ {who:['부이'],t:'12:00',label:'첫 주 블로그 소재 2개',re:/소재/,dates:['2026-12-31'],soft:true,grace:60},
+ {who:['피클'],t:'09:00',label:'마감 지난 영상 3편 비공개',re:/비공개/,dates:['2027-01-01'],soft:true,grace:60},
+ {who:['피클','뮤즈'],t:'21:00',label:'카드 파일 넘기기 시험(오늘까지)',re:/카드/,dates:['2027-01-02'],soft:true,grace:60},
+ {who:['뮤즈'],t:'18:00',label:'봇 규칙·비용·매매 기록 제출',re:/봇|매매 기록/,dates:['2027-01-08'],soft:true,grace:60},
+ {who:['피클'],t:'18:00',label:'유튜브 숫자(조회수·계속 시청·한국 밖)',re:/유튜브|조회수/,dates:['2027-01-15'],soft:true,grace:60},
+ /* 응모·복권·중고 PC */
  {who:['부이'],t:'10:00',label:'일일 응모 후보 인계',re:/응모 후보 인계|응모 혜택 발굴/,until:'2027-01-03',grace:30},
- {who:['부이'],t:'10:00',label:'응모 후보 인계(화·토)',re:/응모 후보 인계|응모 혜택 발굴/,dow:[2,6],from:'2027-01-04',grace:30},
- {who:['제미니'],t:'10:00',label:'주제 후보 3건(월·목)',re:/\[주제 후보\s*·\s*제미니/,dow:[1,4],until:'2027-01-03',soft:true,grace:60},
- {who:['제미니'],t:'10:00',label:'채널 전체 숫자(1/4 한 번)',re:/\[채널 숫자\s*·\s*제미니/,dates:['2027-01-04'],soft:true,grace:60},
- {who:['제미니'],t:'18:00',label:'채널 비교(12/28 한 번)',re:/\[채널 비교\s*·\s*제미니/,dates:['2026-12-28'],soft:true,grace:60},
- {who:['제미니'],t:'10:00',label:'10:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
- {who:['제미니'],t:'14:00',label:'14:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
- {who:['제미니'],t:'18:00',label:'18:00 확인(할 일 없으면 글 없음)',re:/./,soft:true,win:60,grace:60},
+ {who:['dot'],t:'19:00',label:'전북 응모 찾기',re:/응모 후보/,until:'2027-01-03',soft:true,grace:30},
+ {who:['dot'],t:'19:00',label:'전국 응모 찾기(화·토)',re:/응모 후보/,dow:[2,6],from:'2027-01-05',grace:30},
  {who:['피클'],t:'17:00',label:'로또·연금복권',re:/\[복권 구매|로또.*구매 완료/,dow:[5],grace:60},
- {who:['피클','부이'],t:'18:00',label:'뮤즈 지시문 준비 완료',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+지시문 준비 완료\]/,dates:['12/24','12/29']},
- {who:['뮤즈','피클'],t:'08:00',label:'뮤즈판 영상(없으면 피클판)',re:/\[인계\s+\d{1,2}\/\d{1,2}\s+쇼츠·블로그\s+·\s+(제작|업로드) 완료\]/,dates:['12/25','12/30'],grace:60},
  {who:['dot'],t:'19:00',label:'중고 PC 확인',re:/중고 PC 확인/,until:'2027-01-03',grace:30},
  {who:['dot'],t:'19:00',label:'중고 PC 확인(토)',re:/중고 PC 확인/,dow:[6],from:'2027-01-04',grace:30},
+ /* 매매 토론과 매일 보고 */
  {who:['키링'],t:'19:00',label:'매매 토론 시작(평일)',re:/\[매매 토론/,dow:[1,2,3,4,5],from:'2026-12-29',skip:['2027-01-01'],grace:30},
  {who:['뮤즈'],t:'19:30',label:'매매 토론 의견(평일)',re:/\[매매 토론/,dow:[1,2,3,4,5],from:'2026-12-29',skip:['2027-01-01'],grace:30},
  {who:['dot'],t:'20:00',label:'매매 토론 반대 의견(평일)',re:/\[매매 토론/,dow:[1,2,3,4,5],from:'2026-12-29',skip:['2027-01-01'],grace:30},
  {who:['키링'],t:'21:00',label:'매매 토론 결론(평일)',re:/\[매매 토론/,dow:[1,2,3,4,5],from:'2026-12-29',skip:['2027-01-01'],win:60,grace:20},
- {who:['부이'],t:'21:00',label:'새 시리즈 소재 10개 결재 요청(12/27 한 번)',re:/\[결재 요청\]/,body:/소재/,dates:['2026-12-27'],grace:30},
- {who:['dot'],t:'19:00',label:'채널 분석(일)',re:/\[채널 분석\s*·\s*dot/,dow:[0],from:'2026-12-27',skip:['2027-01-03'],grace:30},
- {who:['키링'],t:'21:00',label:'2주 합계(1/3 한 번)',re:/\[오후 보고|2주 합계/,body:/2주 합계/,dates:['2027-01-03'],grace:15},
- {who:['부이'],t:'21:00',label:'1월 개편 초안 결재 요청(1/5 한 번)',re:/\[결재 요청\]/,body:/개편/,dates:['2027-01-05'],grace:30},
  {who:['피클'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
  {who:['키링'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
  {who:['부이'],t:'21:00',label:'오후 보고',re:/\[오후 보고/,grace:15},
  {who:['피클'],t:'21:30',label:'[응모 목록 · 중복 대조용] 추가분(있는 날만)',re:/\[응모 목록\s*·\s*중복 대조용\]/,soft:true,grace:30},
  {who:['피클'],t:'21:30',label:'21:30 묶음 알림',re:/\[묶음 알림 21:30/,win:40,grace:20}];
+/* 편 날짜가 맞는 [인계] 완료 글 찾기. 편이 여럿이면 모두 있을 때만 마지막 글을 돌려준다 */
+function epHit(d,t0){const lo=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()-14),got=d.ep.map(n=>{const e=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+n);
+  return msgs.find(m=>{if(m.kind==='manual'||!d.who.includes(m.sender)||new Date(m.created_at)<lo)return false;const x=HRE.exec(line1(m.body));
+    return !!x&&+x[1]===e.getMonth()+1&&+x[2]===e.getDate()&&x[3].includes(d.kind)&&d.step.includes(x[4])&&x[5]==='완료'})});
+  return got.every(Boolean)?got.reduce((a,b)=>a.id>b.id?a:b):undefined}
 function todoItems(now=new Date()){const md=`${now.getMonth()+1}/${now.getDate()}`,t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),ymd=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
   const after=s=>{if(s.includes('-'))return ymd>=s;const [m,d]=s.split('/').map(Number);let y=now.getFullYear();if(m-(now.getMonth()+1)>6)y--;return t0>=new Date(y,m-1,d)};
   return DUTIES.filter(d=>(!d.dow||d.dow.includes(now.getDay()))&&(!d.dates||d.dates.includes(md)||d.dates.includes(ymd))&&(!d.from||after(d.from))&&(!d.until||ymd<=d.until)&&!(d.skip||[]).includes(ymd)).map(d=>{
     const [h,mi]=d.t.split(':').map(Number),due=new Date(t0);due.setHours(h,mi,0,0);const st=d.win?new Date(due-d.win*6e4):t0,end=new Date(due.getTime()+(d.grace??10)*6e4);
-    const hit=msgs.find(m=>m.kind!=='manual'&&d.who.includes(m.sender)&&new Date(m.created_at)>=st&&d.re.test(noAt(line1(m.body)))&&(!d.body||d.body.test(m.body)));
+    const hit=d.ep?epHit(d,t0):msgs.find(m=>m.kind!=='manual'&&d.who.includes(m.sender)&&new Date(m.created_at)>=st&&d.re.test(noAt(line1(m.body)))&&(!d.body||d.body.test(m.body)));
     let k;if(hit)k='done';else if(now>end)k=d.soft?'none':'miss';else if(due-now<=30*6e4)k='soon';else k='wait';return {...d,due,hit,k}}).sort((a,b)=>a.due-b.due)}
 function renderTodo(){const it=todoItems(),miss=it.filter(x=>x.k==='miss'),soon=it.filter(x=>x.k==='soon'),done=it.filter(x=>x.k==='done'&&!x.soft).length,cnt=it.filter(x=>!x.soft).length;
   const W=x=>`${x.who.join('·')} ${x.label}(${x.t})`,line=miss.length?`빠진 일 ${miss.length}건: ${miss.map(W).join(', ')}`:'빠진 일 0건';

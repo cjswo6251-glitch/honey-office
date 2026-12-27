@@ -122,7 +122,7 @@ const at = (day, hhmm, addMin = 0) => new Date(new Date(day + D).getTime() + (hh
         if (x.dates && !x.dates.some(s => s.includes('-') ? s === k : s === `${d.getMonth() + 1}/${d.getDate()}`)) return false;
         return !(x.from && k < full(x.from)) && !(x.until && k > x.until) && !(x.skip || []).includes(k);
       };
-      const known = ['who', 't', 'label', 're', 'dow', 'dates', 'from', 'until', 'skip', 'body', 'win', 'grace', 'soft'];
+      const known = ['who', 't', 'label', 're', 'dow', 'dates', 'from', 'until', 'skip', 'body', 'win', 'grace', 'soft', 'ep', 'kind', 'step'];
       DUTIES.forEach((x, i) => {
         const id = `${x.who.join('·')} ${x.label}`, fail = w => out.bad.push(`${id}: ${w}`);
         Object.keys(x).filter(k => !known.includes(k)).forEach(k => fail(`시험이 모르는 규칙 ${k}`));
@@ -150,7 +150,33 @@ const at = (day, hhmm, addMin = 0) => new Date(new Date(day + D).getTime() + (hh
     await T('어제 글은 완료로 안 셈', 'miss', [M(1, '피클', rep, at('2026-12-27', '21:00'))]);
     await T('첫 줄이 아닌 표시는 완료로 안 셈', 'miss', [M(1, '피클', '다른 글\n' + rep, at(d, '20:50'))]);
     await T('매뉴얼 글은 완료로 안 셈', 'miss', [M(1, '피클', rep, at(d, '20:50'), 'manual')]);
+    // 편 날짜로 보는 일(ep)과 인수인계 현황
+    const E = async (name, day, label, want, list, when) => { const got = has(await show(day, when, list), label); ok('할 일: ' + name, got === want, got); };
+    const S3 = ['01/04', '01/06', '01/08'].map((x, i) => M(i + 1, 'dot', `[인계 ${x} 쇼츠 · 원고 완료]`, at('2026-12-31', '11:00')));
+    const L3 = 'dot 쇼츠 이야기 3편(첫 주 1/4·1/6·1/8)', LV = '뮤즈 쇼츠 영상(내일 편)', LC = '피클 카드 그림 5장(모레 편)';
+    await E('세 편이 모두 와야 완료', '2026-12-31', L3, 'done', S3, '13:00');
+    await E('두 편만 오면 빠짐', '2026-12-31', L3, 'miss', S3.slice(0, 2), '13:00');
+    await E('전날 미리 낸 편도 완료', '2027-01-05', LV, 'done', [M(1, '뮤즈', '[인계 01/06 쇼츠 · 제작 완료]', at('2027-01-04', '20:00'))], '16:00');
+    await E('다른 편 표시는 완료로 안 셈', '2027-01-05', LV, 'miss', [M(1, '뮤즈', '[인계 01/04 쇼츠 · 제작 완료]', at('2027-01-05', '14:00'))], '16:00');
+    await E('막힘은 완료로 안 셈', '2027-01-05', LV, 'miss', [M(1, '뮤즈', '[인계 01/06 쇼츠 · 제작 막힘]', at('2027-01-05', '14:00'))], '16:00');
+    await E('쇼츠 표시를 블로그 완료로 안 셈', '2027-01-05', LC, 'miss', [M(1, '피클', '[인계 01/07 쇼츠 · 제작 완료]', at('2027-01-05', '14:00'))], '16:00');
+    await E('카드 완료', '2027-01-05', LC, 'done', [M(1, '피클', '[인계 01/07 블로그 · 제작 완료]', at('2027-01-05', '14:00'))], '16:00');
     ok('할 일 시험 중 오류 없음', !s.errs.length, s.errs.join(' | '));
+    await ctx.close();
+  }
+
+  // 3-2) 인수인계 현황: 쇼츠와 블로그를 따로, 음성 단계 없음, 예전 표시도 읽음
+  {
+    const w = '2027-01-04T12:00:00+09:00', { ctx, p, s } = await open({ w: 360, h: 740, when: w, msgs: [
+      M(1, 'dot', '[인계 01/06 쇼츠 · 원고 완료]', w), M(2, '키링', '[인계 01/06 쇼츠 · 확인 완료]', w), M(3, '클로드', '[인계 01/06 쇼츠·블로그 · 음성 막힘]\n시험', w),
+      M(4, '부이', '[인계 01/07 블로그 · 원고 완료]', w), M(5, '피클', '[인계 01/03 쇼츠·블로그 · 업로드 완료]', w)] });
+    const li = await p.$$eval('#hand li', x => x.map(e => e.innerText.replace(/\s+/g, ' ')));
+    ok('인수인계: 편마다 한 줄', li.length === 3, li.join(' | '));
+    ok('인수인계: 쇼츠 확인 뒤 다음 차례는 제작', li.some(x => /1\/6\(수\) 쇼츠 ✅ 원고→✅ 확인→⏳ 제작→⬜ 업로드/.test(x.replace(/ ?→ ?/g, '→'))));
+    ok('인수인계: 블로그 따로', li.some(x => /1\/7\(목\) 블로그 ✅ 원고→⏳ 확인/.test(x.replace(/ ?→ ?/g, '→'))));
+    ok('인수인계: 음성 단계 없음', !/음성/.test(await p.innerText('#hand')) && !s.errs.length);
+    await p.click('#tabs [data-go="todo"]'); await p.waitForTimeout(150); await p.screenshot({ path: path.join(OUT, '할일_0104.png'), fullPage: true });
+    await p.click('#tabs [data-go="today"]'); await p.waitForTimeout(150); await p.screenshot({ path: path.join(OUT, '오늘_0104.png'), fullPage: true });
     await ctx.close();
   }
 
