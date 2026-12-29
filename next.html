@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Honey 컴퍼니 · 새 비서실 (미리보기)</title>
+<title>Honey 컴퍼니 · 비서실</title>
 <style>
-/* 새 비서실 앱 미리보기 (2026-12-19 설계안, 대표님 승인). 지금 앱(index.html)은 그대로 두고 따로 시험.
+/* 비서실 앱 (2026-12-19 설계안, 대표님 승인). 12/29부터 index.html을 열면 여기로 넘어옴. 옛 화면 링크는 꼭 ./?old=1로(아니면 두 화면이 서로 계속 넘김).
    탭 5개: 오늘 · 게시판 · 응모 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음.
    할 일 탭(12/21 추가, 운영총괄 #952): 직원 매뉴얼 시간표를 아래 DUTIES 표로 두고, 그날 게시판에 표시 글이 올라왔는지로 완료를 판정.
    연금 탭(12/29 추가, 대표님 요청): 게시판의 [연금 …] 글만 따로 읽어 납입액을 계산하고 토론 글을 모아 보여 줌. 읽기만, DB 변경 없음.
@@ -26,7 +26,6 @@ label{display:block;font-weight:600;font-size:14px;margin:8px 0 4px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px 60px}
 header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;max-width:1100px;margin:0 auto}
 header.top h1{font-size:20px}.sync{font-size:13px;color:var(--soft)}
-.preview{background:var(--honey2);border-bottom:1px solid var(--line);padding:8px 16px;font-size:14px;text-align:center}
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap;max-width:1100px;margin:0 auto;padding:0 16px}
 nav.tabs button{border-color:var(--line)}nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 nav.tabs .n{display:inline-block;margin-left:6px;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
@@ -56,16 +55,17 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .pbar{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--honey)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.quick a{padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
-<div class="preview">새 비서실 화면 <b>미리보기</b>입니다. 지금 쓰는 앱은 <a href="./">그대로</a> 있어요. 게시판 글과 결재는 진짜 자료라 여기서 한 동작도 실제로 반영됩니다.</div>
 <header class="top"><h1 id="coName">Honey 컴퍼니 비서실</h1><span class="sync" id="sync">연결 전</span></header>
 <nav class="tabs" id="tabs" aria-label="화면 고르기"></nav>
 <main class="wrap">
- <div id="noCfg" class="hidden"><h2>이 기기에 회사 연결 정보가 없어요</h2><p>먼저 <a href="./">지금 앱</a>에서 연결한 뒤 이 페이지를 다시 열어 주세요. 같은 연결 정보를 그대로 씁니다.</p></div>
+ <div id="noCfg" class="hidden"><h2>이 기기에 회사 연결 정보가 없어요</h2><p><a href="./?old=1">옛 화면</a>에서 연결해 주세요. 연결이 끝나면 이 화면으로 돌아와요.</p></div>
 
  <section data-tab="today">
+  <nav class="quick" aria-label="바로가기"><a href="https://blog.naver.com/cjswo6251" target="_blank" rel="noopener">📝 네이버 블로그</a><a href="https://studio.youtube.com/" target="_blank" rel="noopener">▶️ 유튜브 스튜디오</a><a href="https://drive.google.com/drive/folders/1W2zZzm45FTKS2JseVh9FJpNZkUmPG1fl" target="_blank" rel="noopener">📁 honey-voice</a></nav>
   <div id="todoLine"></div>
   <h2>결재 대기 <span class="muted">[결재 요청]으로 시작하고 아직 답이 없는 글 · 최근 7일</span></h2><div id="apv"></div>
   <h2>인수인계 현황 <span class="muted">[인계] 꼬리표 · 지난 3일~앞으로 7일</span></h2><div id="hand"></div>
@@ -116,6 +116,8 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <div class="box"><select id="as" aria-label="지금 보는 사람"></select><p class="muted">대표 키가 있는 기기에서만 '대표'를 고를 수 있어요. 직원 카드 고치기와 결재 답장은 대표만 됩니다.</p></div>
   <h2>초대장</h2>
   <div class="box"><div class="chips" id="invChips"></div><p class="muted" id="invNote"></p><pre id="invite"></pre><div class="acts"><button class="pri" id="cpInv">초대장 복사</button></div></div>
+  <h2>옛 화면</h2>
+  <div class="box"><a href="./?old=1">옛 화면 열기</a><p class="muted">매뉴얼 고치기, 내 휴대폰용 대표 링크, 조직도처럼 새 화면에 없는 기능은 옛 화면에서 쓸 수 있어요.</p></div>
  </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
