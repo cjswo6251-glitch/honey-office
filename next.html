@@ -9,6 +9,7 @@
 /* 새 비서실 앱 미리보기 (2026-12-19 설계안, 대표님 승인). 지금 앱(index.html)은 그대로 두고 따로 시험.
    탭 5개: 오늘 · 게시판 · 응모 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음.
    할 일 탭(12/21 추가, 운영총괄 #952): 직원 매뉴얼 시간표를 아래 DUTIES 표로 두고, 그날 게시판에 표시 글이 올라왔는지로 완료를 판정.
+   연금 탭(12/29 추가, 대표님 요청): 게시판의 [연금 …] 글만 따로 읽어 납입액을 계산하고 토론 글을 모아 보여 줌. 읽기만, DB 변경 없음.
    응모 탭(12/21 추가): 게시판의 응모 후보 글과 피클 처리 결과 글을 묶어 보여 줌. 읽기만, DB 변경 없음. */
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110a);--panel:light-dark(#fff,#22190f);--ink:light-dark(#2a1a08,#f6ead6);--soft:light-dark(#6d5737,#c9b591);--honey:#f2b632;--honey2:light-dark(#fde7a8,#3a2a10);--line:light-dark(#ecdcb8,#3d2e18);--red:light-dark(#c0392b,#ff7a5c);--green:light-dark(#2e7d32,#7fd48a);--wax:light-dark(#fff6dc,#2a1f0f)}
 *{box-sizing:border-box;min-width:0}
@@ -54,6 +55,7 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
 .msg .nm{font-weight:700}.msg time{font-weight:400;color:var(--soft);font-size:13px;margin-left:8px}.msg.sys{color:var(--soft);font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.pbar{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--honey)}
 </style>
 </head>
 <body>
@@ -92,6 +94,15 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <h2>처리 안 된 후보 <span class="muted">마감 임박 순</span></h2><div id="aplTodo"></div>
   <h2>응모 보드 <span class="muted">피클이 올린 「[응모 목록 · 중복 대조용]」 기준 · 당첨·발표 확인용</span></h2><div id="bdSum"></div><div class="chips" id="bdF"></div><div class="box scroll" id="bdAll"></div>
   <h2>전체 후보</h2><div class="chips" id="aplF"></div><div class="box scroll" id="aplAll"></div>
+ </section>
+
+ <section data-tab="pension">
+  <h2>2027년에 넣은 돈</h2><div class="box" id="penSum"></div>
+  <h2>1월~12월 확인표</h2><div class="box scroll" id="penTbl"></div>
+  <p class="muted">같은 달 글은 가장 최근 것 하나만 세어요. 한 달에 여러 번 넣었으면 합친 금액으로 적어 주세요.</p>
+  <div id="penBad"></div>
+  <h2>정한 계획</h2><div class="box"><b>월 75만원</b> (연금저축 50만원 + IRP 25만원)<br>비율과 상품 <span class="tag">토론 중</span></div>
+  <h2>토론 글 모음 <span class="muted" id="penCnt"></span></h2><div id="penTalk"></div>
  </section>
 
  <section data-tab="staff">
@@ -435,14 +446,42 @@ function renderBoardList(){const B=aplBoard,n=k=>B.filter(b=>b.st===k).length,no
   const tg=s=>s==='당첨'?'<span class="tag green">당첨</span>':s==='대기'?'<span class="tag">대기</span>':'<span class="tag gray">'+esc(s)+'</span>';
   $('#bdAll').innerHTML=`<table><thead><tr><th>상태</th><th>이벤트</th><th>주최</th><th>마감</th><th>발표</th><th>응모일</th></tr></thead><tbody>${rows.map(b=>`<tr><td style="white-space:nowrap">${tg(b.st)}</td><td>${esc(b.name)}</td><td>${esc(b.org)}</td><td style="white-space:nowrap">${b.dl?fmtD(b.dl):'—'}</td><td style="white-space:nowrap">${fmtD(b.ann)}${soon.includes(b)?' <span class="tag red">곧</span>':''}</td><td style="white-space:nowrap">${b.ap?fmtD(b.ap):'—'}</td></tr>`).join('')}</tbody></table>`}
 
+/* ---------- 연금 (읽기만): 기기에는 최근 글만 있으므로 [연금 글은 처음 한 번 따로 읽고, 그 뒤 새 글은 게시판 글에서 더함 ---------- */
+const PEN={year:2027,goal:9000000,save:500000,irp:250000};
+const PAY=/^\[연금 납입 (\d{4})-(0[1-9]|1[0-2])\]\s*연금저축\s*(\d+|\d{1,3}(?:,\d{3})+)\s*[·ㆍ・]\s*IRP\s*(\d+|\d{1,3}(?:,\d{3})+)\s*$/;
+let pen=null,penErr=false,penBusy=false;
+const won=n=>n%10000?n.toLocaleString('ko-KR')+'원':(n/10000).toLocaleString('ko-KR')+(n?'만원':'원');
+async function loadPen(){if(pen||penBusy||!cfg)return;penBusy=true;
+  const q=(x,n)=>api(`messages?select=id,sender,created_at,body&body=like.${encodeURIComponent(x)}*&order=id.desc&limit=${n}`);
+  try{const[a,b]=await Promise.all([q('[연금 납입',500),q('[연금',200)]);pen=a.concat(b);penErr=false}catch(e){penErr=true}
+  penBusy=false;renderPen()}
+function penData(){const by=new Map(),pay={},bad=[],talk=[];
+  pen.concat(msgs).forEach(m=>{if(String(m.body||'').startsWith('[연금'))by.set(m.id,m)});
+  [...by.values()].sort((a,b)=>a.id-b.id).forEach(m=>{const l=m.body.split('\n')[0].trim();
+    if(!l.startsWith('[연금 납입')){talk.unshift(m);return}
+    const x=PAY.exec(l),n=v=>+v.replace(/,/g,'');
+    if(x&&+x[1]===PEN.year)pay[+x[2]]={id:m.id,save:n(x[3]),irp:n(x[4])};else bad.unshift(m)});
+  const v=Object.values(pay);return{pay,talk,bad:bad.filter(m=>Date.now()-new Date(m.created_at)<30*864e5),sum:v.reduce((a,p)=>a+p.save+p.irp,0),hasIrp:v.some(p=>p.irp>0)}}
+function putPen(id,h){const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}} /* 바뀐 때만 다시 그려 펼쳐 둔 글이 접히지 않게 */
+function renderPen(){if(cur==='pension'&&!pen&&!penErr)loadPen();
+  if(!pen){const w=penErr?'<span class="why">불러오지 못했어요.</span> <button data-penre>다시 불러오기</button>':'<span class="muted">불러오는 중…</span>';
+    putPen('#penSum',w);putPen('#penTbl',w);putPen('#penTalk',w);putPen('#penBad','');$('#penCnt').textContent='';return}
+  const d=penData(),pc=Math.floor(d.sum/PEN.goal*100);
+  putPen('#penSum',`<b>${won(d.sum)}</b> / ${won(PEN.goal)} <span class="muted">(${pc}%)</span><div class="pbar" role="progressbar" aria-label="${PEN.year}년에 넣은 돈" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,pc)}"><i style="width:${Math.min(100,d.sum/PEN.goal*100)}%"></i></div>`);
+  const cell=(n,g)=>!n?'<span class="muted">아직</span>':n>=g?`<b>✓ ${won(n)}</b>`:`${won(n)} / ${won(g)}`;
+  putPen('#penTbl',`<table><thead><tr><th>달</th><th>연금저축 (${won(PEN.save)})</th><th>IRP (${won(PEN.irp)})</th><th>글</th></tr></thead><tbody>${[...Array(12)].map((_,i)=>{const p=d.pay[i+1];return`<tr><td style="white-space:nowrap">${i+1}월</td><td>${cell(p&&p.save,PEN.save)}</td><td>${d.hasIrp?cell(p&&p.irp,PEN.irp):'<span class="muted">계좌 없음</span>'}</td><td class="muted">${p?'#'+p.id:''}</td></tr>`}).join('')}</tbody></table>`);
+  putPen('#penBad',d.bad.length?`<div class="box"><b>세지 않은 납입 글</b> <span class="muted">형식이 다르거나 ${PEN.year}년이 아닌 글 · 최근 30일</span><ul class="list">${d.bad.map(m=>`<li class="body">#${m.id} ${esc(m.sender)} · ${esc(m.body.split('\n')[0].slice(0,120))}</li>`).join('')}</ul></div>`:'');
+  $('#penCnt').textContent=`${d.talk.length}개 · 최신 글부터 · 누르면 펼쳐져요`;
+  putPen('#penTalk',d.talk.length?`<div class="box"><ul class="list">${d.talk.map(m=>`<li class="msg"><div class="nm">#${m.id} ${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body clamp">${esc(m.body)}</div></li>`).join('')}</ul></div>`:'<p class="muted">글이 없어요.</p>')}
+
 /* ---------- 탭 ---------- */
-const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['staff','직원'],['set','설정']];
+const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['pension','연금'],['staff','직원'],['set','설정']];
 function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}${k==='todo'&&todoMiss?`<span class="n">${todoMiss}</span>`:''}</button>`).join('');
   $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
-function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderCards();renderSet();bar()}
+function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderPen();renderCards();renderSet();bar()}
 
 document.addEventListener('click',async e=>{const t=e.target;
-  const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
+  const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='pension')renderPen();if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
   const f=t.closest('[data-f]');if(f){filt=f.dataset.f;renderBoard();return}
   const af=t.closest('[data-af]');if(af){aplF=af.dataset.af;renderApl();return}
   const bf=t.closest('[data-bf]');if(bf){bdF=bf.dataset.bf;renderBoardList();return}
@@ -451,6 +490,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='eCancel'){edit=null;renderEdit();return}
   if(t.id==='eSave'){t.disabled=true;await saveEdit();t.disabled=false;return}
   if(t.id==='cpInv'){copy($('#invite').textContent);return}
+  if(t.closest('[data-penre]')){penErr=false;renderPen();return}
   const cl=t.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   if(t.id==='send'){const x=$('#say').value.trim();if(!x)return;if(!me){toast('설정에서 지금 보는 사람을 골라 주세요.');return}t.disabled=true;try{await post('chat',x);$('#say').value='';await load();renderBoard()}catch(err){toast('올리기 실패: '+err.message.slice(0,60))}t.disabled=false;return}
   const b=t.closest('[data-apok],[data-apre],[data-apx]');if(b&&isMaster()){const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=$(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';let body;
@@ -462,7 +502,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load('poll
 readCfg();
 try{const t=localStorage.getItem('honey-next-tab');if(TABS.some(x=>x[0]===t))cur=t}catch(e){}
 if(!cfg){$('#noCfg').classList.remove('hidden');$$('section[data-tab]').forEach(s=>s.classList.add('hidden'))}
-else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(!typing()&&msgs.length){renderTodo();if(cur==='today')renderWho();bar()}},60000)}
+else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(cur==='pension'&&!pen&&!document.hidden)loadPen()},30000);setInterval(()=>{if(!typing()&&msgs.length){renderTodo();if(cur==='today')renderWho();bar()}},60000)}
 }
 </script>
 </body>
