@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#17110a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Honey 컴퍼니 · 비서실</title>
 <style>
 /* 비서실 앱 (2026-12-19 설계안, 대표님 승인). 12/29부터 index.html을 열면 여기로 넘어옴. 옛 화면 링크는 꼭 ./?old=1로(아니면 두 화면이 서로 계속 넘김).
    탭 5개: 오늘 · 게시판 · 응모 · 직원 · 설정. 직원 명단은 DB staff 표(직원 카드)에서 읽음.
    할 일 탭(12/21 추가, 운영총괄 #952): 직원 매뉴얼 시간표를 아래 DUTIES 표로 두고, 그날 게시판에 표시 글이 올라왔는지로 완료를 판정.
    연금 탭(12/29 추가, 대표님 요청): 게시판의 [연금 …] 글만 따로 읽어 납입액을 계산하고 토론 글을 모아 보여 줌. 읽기만, DB 변경 없음.
+   모의투자 탭(12/30 추가, 대표님 요청): 자동매매봇 보고 글만 따로 읽어 보여 줌. 읽기만, 매매 기능 없음, DB 변경 없음.
    응모 탭(12/21 추가): 게시판의 응모 후보 글과 피클 처리 결과 글을 묶어 보여 줌. 읽기만, DB 변경 없음. */
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110a);--panel:light-dark(#fff,#22190f);--ink:light-dark(#2a1a08,#f6ead6);--soft:light-dark(#6d5737,#c9b591);--honey:#f2b632;--honey2:light-dark(#fde7a8,#3a2a10);--line:light-dark(#ecdcb8,#3d2e18);--red:light-dark(#c0392b,#ff7a5c);--green:light-dark(#2e7d32,#7fd48a);--wax:light-dark(#fff6dc,#2a1f0f)}
 *{box-sizing:border-box;min-width:0}
@@ -56,6 +59,10 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .pbar{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--honey)}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.quick a{padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+:root{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c7:light-dark(#6a4ce2,#9887ef)}
+section[data-tab="mock"] svg{display:block;touch-action:pan-y;margin-top:4px}section[data-tab="mock"] svg text{fill:var(--soft);font-size:12px}section[data-tab="mock"] svg path{fill:none;stroke-linejoin:round;stroke-linecap:round}section[data-tab="mock"] svg .g{stroke:var(--line)}section[data-tab="mock"] svg .x{stroke:var(--soft)}
+.k{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.big{font-size:24px;font-weight:700}.mkr{min-height:3.2em;margin-top:6px}#mkCards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.risk{position:relative;height:18px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden}.risk i{display:block;height:100%;background:var(--c7)}.risk u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--red)}.riskl{position:relative;height:22px;font-size:13px;color:var(--soft)}.riskl span{position:absolute;transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -101,8 +108,22 @@ pre{background:var(--wax);border:1.5px dashed var(--honey);border-radius:12px;pa
   <h2>1월~12월 확인표</h2><div class="box scroll" id="penTbl"></div>
   <p class="muted">같은 달 글은 가장 최근 것 하나만 세어요. 한 달에 여러 번 넣었으면 합친 금액으로 적어 주세요.</p>
   <div id="penBad"></div>
-  <h2>정한 계획</h2><div class="box"><b>월 75만원</b> (연금저축 50만원 + IRP 25만원)<br>비율과 상품 <span class="tag">토론 중</span></div>
+  <h2>정한 계획</h2><div class="box"><b>월 75만원</b> (연금저축 50만원 + IRP 25만원)
+   <ul class="list"><li><b>연금저축 월 50만원</b> <span class="tag">80 : 20</span><br>TIGER 미국3개지수액티브(0273T0) 약 40만원<br>TIGER 머니마켓액티브(0043B0) 약 10만원<br><span class="muted">12/29 가격으로 38주 + 1주, 약 49만 2천원. 가격이 바뀌면 50만원 안에서 주 수를 맞춰요.</span></li>
+   <li><b>점검</b> 2027년 12월에 실제 비용과 순자산을 보고 유지할지 정해요.</li>
+   <li><b>많이 떨어질 때</b> 따로 정한 규칙은 없고, 정한 비율대로 계속 넣기가 기본이에요.</li>
+   <li><b>IRP</b> 계좌 없음 · 시작 시기와 상품은 나중에 정해요.</li></ul><span class="muted">게시판 #1396 결정 (2026-12-29)</span></div>
   <h2>토론 글 모음 <span class="muted" id="penCnt"></span></h2><div id="penTalk"></div>
+ </section>
+
+ <section data-tab="mock">
+  <h2>오늘 보고와 다음 판정일</h2><div id="mkToday"></div>
+  <h2>통합 계좌 경고선까지</h2><div id="mkRisk"></div>
+  <h2>계좌 네 개</h2><div class="cards" id="mkCards"></div>
+  <h2>투자 중인지, 신호까지 얼마나 남았는지</h2><div id="mkSig"></div>
+  <h2>통합 계좌 자산</h2><div id="mkMix"></div>
+  <h2>기존 세 계좌 <span class="muted">시작 대비 %</span></h2><div id="mkOld"></div>
+  <p class="muted">모의투자예요. 실제 돈이 아니에요. 자동매매봇 보고 글을 읽기만 해요. 날짜는 보고에 적힌 장 날짜이고, 값이 없는 평일은 선을 끊었어요.</p>
  </section>
 
  <section data-tab="staff">
@@ -476,14 +497,97 @@ function renderPen(){if(cur==='pension'&&!pen&&!penErr)loadPen();
   $('#penCnt').textContent=`${d.talk.length}개 · 최신 글부터 · 누르면 펼쳐져요`;
   putPen('#penTalk',d.talk.length?`<div class="box"><ul class="list">${d.talk.map(m=>`<li class="msg"><div class="nm">#${m.id} ${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body clamp">${esc(m.body)}</div></li>`).join('')}</ul></div>`:'<p class="muted">글이 없어요.</p>')}
 
+/* ---------- 모의투자 (읽기만, 12/29 대표님 요청): 자동매매봇 보고 글에서 숫자만 읽음. 매매 기능 없음, 보고의 '다음 장' 줄도 읽지 않음 ----------
+   warn·out·band·judge는 보고에 매일 나오지 않아 확정된 판정기준.md(v2026-12-14 · v2026-12-28)와 lab2_config.json(band_pct 1)에서 옮긴 값. 기준이 바뀌면 여기도 고침.
+   나중에 붙일 자리: 알림 켜기는 #mkToday 상자 안, 확인 단추는 그 바로 아래(대표 키로 확인해야 함, 게시판 이름은 누구나 쓸 수 있음). */
+const MOCK={warn:-14,out:-20,band:.01,judge:[['기존 세 계좌',['2027-03-15','2027-06-14']],['통합 계좌',['2027-03-29','2027-06-28','2027-12-28']]],
+  acc:[['한국 A','한국','c1'],['한국 B','한국','c2'],['미국','미국','c3']]};
+const mkRows=new Map(),mkC={};let mkOk=false,mkErr=false,mkBusy=false;
+const NOREAD='<span class="why">읽지 못했어요</span>';
+async function loadMock(){if(mkOk||mkBusy||!cfg)return;mkBusy=true;
+  try{let last=0;for(;;){const r=await api(`messages?select=id,sender,created_at,body&sender=eq.${encodeURIComponent('자동매매봇')}&id=gt.${last}&order=id.asc&limit=500`);
+      r.forEach(m=>mkRows.set(m.id,m));if(r.length<500)break;last=r[r.length-1].id}mkOk=true;mkErr=false}catch(e){mkErr=true}
+  mkBusy=false;renderMock()}
+const mkNum=s=>s!=null&&/^[+-]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(s)?+s.replace(/,/g,''):null;
+const mkGet=(s,re)=>{const x=re.exec(s||'');return x?mkNum(x[1]):null};
+const mkDay=(s,re)=>{const x=re.exec(s||'');return x&&!isNaN(Date.parse(x[1]))?x[1]:null};
+function mkParse(m){const L=String(m.body||'').split('\n').map(l=>l.trim()),h=/^\[자동매매봇 · (새 모의투자|통합 모의투자|실행 알림) (\d{4}-\d{2}-\d{2})\]/.exec(L[0]);if(!h)return null;
+  const o={id:m.id,kind:{새:'old',통:'mix',실:'alert'}[h[1][0]],date:h[2],warns:L.filter(l=>l.includes('⚠')),fail:L.some(l=>/^⚠.*계산하지 (않았어요|못했어요)/.test(l))},line=t=>L.find(l=>l.startsWith(t))||'';
+  if(o.kind==='old'){o.acc={};for(const [n,mk] of MOCK.acc){const i=L.findIndex(l=>l.startsWith('■ '+n)),s=[];if(i>=0)for(let j=i+1;j<L.length&&!/^[■※]/.test(L[j]);j++)s.push(L[j]);
+      const f=t=>s.find(l=>l.startsWith(t))||'',a=f('- 가상 자산'),p=/^- 보유: (.+?) · 현금 (-?[\d.]+)%/.exec(f('- 보유:')),g=f('- 신호:'),cash=p?mkNum(p[2]):null;
+      o.acc[n]={err:!!f('- 계산 오류'),date:mkDay(line(`- ${mk} 최신 장`),/(\d{4}-\d{2}-\d{2})/),asset:mkGet(a,/가상 자산 \$?([\d.,]+)/),usd:/가상 자산 \$/.test(a),ret:mkGet(a,/시작 대비 ([+-]?[\d.,]+)%/),mdd:mkGet(a,/최대낙폭 ([+-]?[\d.]+)%/),n:mkGet(a,/매매 ([\d,]+)건/),
+        held:p&&cash!=null?p[1]!=='없음':null,inv:cash==null?null:100-cash,close:mkGet(g,/종가 ([\d.,]+)/),ma:mkGet(g,/\d+일선 ([\d.,]+)/),len:mkGet(g,/(\d+)일선/)}}}
+  if(o.kind==='mix'){const d=line('- 최신 날짜'),r=line('- 원화 수익'),x=line('- 최대 하락'),c=t=>{const s=line(t),inv=mkGet(s,/지수 ([\d.]+)%/);return{held:inv==null?null:inv>0,inv,n:mkGet(s,/매매 ([\d,]+)건/),len:mkGet(s,/(\d+)일선/),close:mkGet(s,/일선 [위아래]+\(([\d.,]+) \//),ma:mkGet(s,/일선 [위아래]+\([\d.,]+ \/ ([\d.,]+)\)/)}};
+    Object.assign(o,{date1:mkDay(d,/최신 날짜 (\d{4}-\d{2}-\d{2})/),krD:mkDay(d,/한국 (\d{4}-\d{2}-\d{2})/),usD:mkDay(d,/미국 (\d{4}-\d{2}-\d{2})/),ret:mkGet(r,/원화 수익: ([+-]?[\d.,]+)%/),asset:mkGet(r,/가상 자산 ([\d.,]+)원/),mdd:mkGet(x,/최대 하락: ([+-]?[\d.]+)%/),now:mkGet(x,/지금 ([+-]?[\d.]+)%/),
+      hitOut:L.some(l=>l.startsWith('⚠ 탈락 기준 넘음')),hitWarn:L.some(l=>l.startsWith('⚠ 경고: 최대 하락이 -14%')),kr:c('- 한국 B:'),us:c('- 미국: 지수')})}
+  return o}
+const mkPct=(n,d=2)=>n==null?NOREAD:`${n>0?'+':''}${n.toFixed(d)}%`,mkMD=s=>s?`${+s.slice(5,7)}/${+s.slice(8)}`:null,mkN=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const mkMoney=(n,usd)=>n==null?NOREAD:usd?'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString('ko-KR')+'원';
+/* 현금이면 평균선 1% 위(투자 신호), 투자 중이면 1% 아래(현금 신호)까지 */
+function mkSig(name,a,unit){const tag=a.held==null?NOREAD:a.held?`<span class="tag green">투자 중 ${a.inv.toFixed(0)}%</span>`:'<span class="tag gray">현금 100%</span>';let t=NOREAD;
+  if(a.close&&a.ma){const f=x=>mkPct((x/a.close-1)*100,1);t=`${a.len||''}일선까지 ${f(a.ma)}`;
+    if(a.held==null)t+=' · 신호까지 '+NOREAD;
+    else{const v=a.ma*(1+(a.held?-1:1)*MOCK.band),past=a.held?a.close<v:a.close>v;t+=past?` · <b>${a.held?'현금 신호 선 아래로 내려갔어요':'투자 신호 선을 넘었어요'}</b>`:` · <b>${a.held?'현금 신호까지':'투자 신호까지'} ${f(v)}</b>`;t+=`<br><span class="muted">지금 ${mkN(a.close)}${unit} · 신호 선 ${mkN(v)}${unit}</span>`}}
+  return `<li><b>${name}</b> ${tag}<div>${t}</div></li>`}
+function mkChart(id,label,ser,fmt){ser.forEach(s=>s.map=new Map(s.pts));const days=[...new Set(ser.flatMap(s=>s.pts.map(p=>p[0])))].sort(),vals=ser.flatMap(s=>s.pts.map(p=>p[1])).filter(v=>v!=null),good=days.filter(d=>ser.some(s=>s.map.get(d)!=null));
+  if(!vals.length)return NOREAD;
+  const W=Math.max(260,Math.min(1068,document.documentElement.clientWidth-32)-31),Hh=W>600?230:190,T=d=>Date.parse(d)/864e5,l=fmt.w,r=12,t=12,b=24;
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.12,fmt.min);lo-=pad;hi+=pad;
+  const p10=10**Math.floor(Math.log10((hi-lo)/3)),st=[1,2,5,10].map(x=>x*p10).find(x=>(hi-lo)/x<=4),x0=T(good[0]),x1=T(good[good.length-1]);
+  const X=d=>x1===x0?(l+W-r)/2:l+(T(d)-x0)/(x1-x0)*(W-l-r),Y=v=>t+(hi-v)/(hi-lo)*(Hh-t-b);let g='';
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+=`<line class="g" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${fmt.tick(v,st)}</text>`;
+  const nl=Math.min(good.length,W>600?8:4),seen=new Set();let px=-99;for(let i=0;i<nl;i++){const d=good[nl===1?0:Math.round(i*(good.length-1)/(nl-1))],x=X(d);if(seen.has(d)||x-px<34)continue;seen.add(d);px=x;g+=`<text x="${x}" y="${Hh-6}" text-anchor="${x>W-30?'end':x<l+12?'start':'middle'}">${mkMD(d)}</text>`}
+  /* 평일에 값이 없는 날이 끼면 선을 끊음(쉬는 날인지 빠진 날인지 보고만으로는 모름) */
+  const gap=(p,q)=>{for(let k=T(p)+1;k<T(q);k++){const w=new Date(k*864e5).getUTCDay();if(w&&w<6)return true}return false};
+  ser.forEach((s,i)=>{const ps=s.pts.filter(p=>p[1]!=null).sort((a,b)=>a[0]<b[0]?-1:1),w=s.wide?6:2;let d='';ps.forEach((p,k)=>d+=(k&&!gap(ps[k-1][0],p[0])?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1));
+    g+=`<path d="${d}" style="stroke:var(--${s.c});stroke-width:${w}"/>`;ps.forEach((p,k)=>{const alone=(!k||gap(ps[k-1][0],p[0]))&&(k===ps.length-1||gap(p[0],ps[k+1][0]));if(ps.length<=40||alone||k===ps.length-1)g+=`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${s.wide?6:4}" style="fill:var(--${s.c})"/>`})});
+  const say=d=>`<b>${mkMD(d)}</b> `+ser.map(s=>`${ser.length>1?`<i class="k" style="background:var(--${s.c})"></i>${s.name} `:''}${s.map.has(d)?(s.map.get(d)==null?NOREAD:fmt.val(s.map.get(d))):'기록 없음'}`).join(' · ');
+  mkC[id]={good,X,W,say,i:good.length-1};
+  return `<div class="mkr" aria-live="polite">${say(good[good.length-1])}</div><svg data-mkc="${id}" tabindex="0" role="img" aria-label="${label}. 왼쪽·오른쪽 화살표로 날짜를 옮길 수 있어요" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">${g}<line class="x" y1="${t}" y2="${Hh-b}" x1="-9" x2="-9"/></svg>
+  <details><summary class="muted">표로 보기</summary><div class="scroll"><table><thead><tr><th>날짜</th>${ser.map(s=>`<th>${s.name}</th>`).join('')}</tr></thead><tbody>${[...days].reverse().map(d=>`<tr><td>${mkMD(d)}</td>${ser.map(s=>`<td>${s.map.has(d)?(s.map.get(d)==null?NOREAD:fmt.val(s.map.get(d))):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`}
+function mkMove(svg,i){const c=mkC[svg.dataset.mkc];c.i=Math.max(0,Math.min(c.good.length-1,i));const d=c.good[c.i],x=svg.querySelector('.x');x.setAttribute('x1',c.X(d));x.setAttribute('x2',c.X(d));svg.previousElementSibling.innerHTML=c.say(d)}
+function mkPoint(e){const s=e.target.closest&&e.target.closest('svg[data-mkc]');if(!s)return;const c=mkC[s.dataset.mkc],x=(e.clientX-s.getBoundingClientRect().left);let k=0;c.good.forEach((d,i)=>{if(Math.abs(c.X(d)-x)<Math.abs(c.X(c.good[k])-x))k=i});mkMove(s,k)}
+document.addEventListener('pointermove',mkPoint);document.addEventListener('pointerdown',mkPoint);
+document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest('svg[data-mkc]');if(s&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();mkMove(s,mkC[s.dataset.mkc].i+(e.key==='ArrowLeft'?-1:1))}});
+window.addEventListener('resize',()=>renderMock());
+function renderMock(){if(mkOk)msgs.forEach(m=>{if(m.sender==='자동매매봇')mkRows.set(m.id,m)});if(cur!=='mock')return;
+  const ids=['#mkToday','#mkRisk','#mkCards','#mkSig','#mkMix','#mkOld'];if(!mkOk&&!mkErr)loadMock();
+  if(!mkOk){const w=mkErr?'<span class="why">불러오지 못했어요.</span> <button data-mkre>다시 불러오기</button>':'<span class="muted">불러오는 중…</span>';ids.forEach(i=>putPen(i,`<div class="box">${w}</div>`));return}
+  const R=[...mkRows.values()].sort((a,b)=>a.id-b.id).map(mkParse).filter(Boolean),old=R.filter(r=>r.kind==='old'),mix=R.filter(r=>r.kind==='mix'),lastOk=(l,f)=>l.filter(f).pop(),end=l=>l[l.length-1];
+  /* ① 오늘 보고(한국 시간, 화~토 07:40)와 판정일 */
+  const k=new Date(Date.now()+9*36e5),day=k.toISOString().slice(0,10),min=k.getUTCHours()*60+k.getUTCMinutes(),off=k.getUTCDay()<2,cut=/^연결 문제/.test($('#sync').textContent);
+  const st=l=>{const r=l.filter(r=>r.date===day).pop();if(r)return r.fail?`<span class="tag red">⚠ 왔지만 계산 못 했어요</span> <span class="muted">#${r.id}</span>`:r.acc&&Object.values(r.acc).some(a=>a.err)?`<span class="tag red">⚠ 왔지만 일부 계좌는 계산 못 했어요</span> <span class="muted">#${r.id}</span>`:`<span class="tag green">✓ 왔어요</span> <span class="muted">#${r.id}</span>`;
+    if(cut)return '<span class="why">지금 연결이 안 돼 확인하지 못했어요</span>';if(off)return '<span class="tag gray">오늘은 없는 날 (일·월)</span>';return min<540?'<span class="tag">아직이에요</span> <span class="muted">보통 7:40쯤 와요</span>':'<span class="tag red">⚠ 늦어요</span> <span class="muted">노트북이 꺼져 있을 수 있어요</span>'};
+  const ws=[end(old),end(mix),...R.filter(r=>r.kind==='alert'&&r.date===day)].filter(Boolean).flatMap(r=>r.warns.map(w=>`<li class="body">${esc(w)} <span class="muted">#${r.id} · ${mkMD(r.date)} 보고</span></li>`));
+  putPen('#mkToday',`<div class="box"><ul class="list"><li><b>통합 계좌 보고</b> ${st(mix)}</li><li><b>기존 세 계좌 보고</b> ${st(old)}</li>${ws.join('')}<li><b>다음 판정일</b>${MOCK.judge.map(([n,ds])=>{const d=ds.find(x=>x>=day),q=d&&Math.round((Date.parse(d)-Date.parse(day))/864e5);return`<div>${n}: ${d?`${d} <span class="tag">${q?q+'일 남음':'오늘'}</span>`:'남은 판정일이 없어요'}</div>`}).join('')}</li></ul></div>`);
+  /* ② 경고선: 닿았는지는 보고의 ⚠ 줄로(소수 한 자리라 숫자만으로는 애매함) */
+  const M=lastOk(mix,r=>!r.fail),note=(r,l)=>r&&end(l)!==r?`<p class="why">가장 최근 보고(#${end(l).id})는 계산하지 못해서 #${r.id} 값이에요.</p>`:'';
+  const none='<div class="box"><span class="why">읽을 수 있는 보고가 없어요</span></div>';
+  if(!M){putPen('#mkRisk',none)}else{const out=M.hitOut||(M.mdd!=null&&M.mdd<=MOCK.out-.1),warn=out||M.hitWarn||(M.mdd!=null&&M.mdd<=MOCK.warn-.1),left=v=>M.now==null?NOREAD:`<b>${Math.max(0,M.now-v).toFixed(1)}%p 남음</b>`,S=25;
+    putPen('#mkRisk',`<div class="box">지금 하락 <b>${mkPct(M.now,1)}</b> · 가장 컸던 하락 <b>${mkPct(M.mdd,1)}</b><div class="risk" role="img" aria-label="지금 하락과 경고선, 탈락선"><i style="width:${M.now==null?0:Math.min(100,-M.now/S*100)}%"></i><u style="left:${-MOCK.warn/S*100}%"></u><u style="left:${-MOCK.out/S*100}%"></u></div><div class="riskl"><span style="left:${-MOCK.warn/S*100}%">-14%</span><span style="left:${-MOCK.out/S*100}%">-20%</span></div>
+    <ul class="list"><li>-14%에 <b>닿으면 경고</b> · ${warn?'<span class="tag red">⚠ 닿았어요</span>':left(MOCK.warn)}</li><li>-20%를 <b>넘으면 탈락</b> · ${out?'<span class="tag red">⚠ 넘었어요</span>':left(MOCK.out)}</li></ul>${note(M,mix)}<p class="muted">보고가 소수 한 자리까지라 0.1%p쯤 다를 수 있어요. #${M.id}</p></div>`)}
+  /* ③ 계좌 카드 · ④ 신호 */
+  const at=(x,a)=>x?`${mkMD(x)} 장`:a,card=(c,name,when,a,n,extra,foot)=>`<div class="card" style="border-top-color:var(--${c})"><h3>${name}</h3><div class="muted">${when}</div><div class="big">${mkMoney(a.asset,a.usd)}</div><dl><dt>수익</dt><dd>${mkPct(a.ret)}</dd><dt>최대 하락</dt><dd>${mkPct(a.mdd,1)}</dd><dt>매매</dt><dd>${n}</dd></dl>${extra}<div class="muted">#${foot}</div></div>`,cnt=n=>n==null?NOREAD:n+'번';
+  let cards='',sig='';
+  if(M){const same=M.krD&&M.krD===M.usD&&M.krD===M.date1,when=same?at(M.date1)+' 기준':`한국 ${at(M.krD,NOREAD)} · 미국 ${at(M.usD,NOREAD)} 기준`,t=M.kr.n==null||M.us.n==null?NOREAD:`${M.kr.n+M.us.n}번 <span class="muted">한국 ${M.kr.n} · 미국 ${M.us.n}</span>`;
+    cards+=card('c7','통합 계좌',when,M,t,note(M,mix),M.id);sig+=`<h3>통합 계좌</h3><ul class="list">${mkSig('한국',M.kr,'원')}${mkSig('미국',M.us,'달러')}</ul>`}
+  else cards+=`<div class="card" style="border-top-color:var(--c7)"><h3>통합 계좌</h3>${NOREAD}</div>`;
+  let sig2='';MOCK.acc.forEach(([n,mk,c])=>{const r=lastOk(old,r=>!r.fail&&!r.acc[n].err);if(!r){cards+=`<div class="card" style="border-top-color:var(--${c})"><h3>${n}</h3>${NOREAD}</div>`;return}
+    cards+=card(c,n,(r.acc[n].date?at(r.acc[n].date):'장 날짜 '+NOREAD)+' 기준',r.acc[n],cnt(r.acc[n].n),note(r,old),r.id);sig2+=mkSig(n,r.acc[n],mk==='한국'?'원':'달러')});
+  putPen('#mkCards',cards);putPen('#mkSig',`<div class="box">${sig}${sig2?`<h3 style="margin-top:12px">기존 세 계좌</h3><ul class="list">${sig2}</ul>`:''}<p class="muted">평균선을 1% 넘게 올라서면 투자 신호, 1% 넘게 내려가면 현금 신호예요. 평균선은 날마다 바뀌니 어림값으로 보세요. 투자 중인지는 보유 비중으로 판단해요. 한국은 KODEX 200, 미국은 SPY 가격이에요.</p></div>`);
+  /* ⑤ 그래프: 가로축은 보고에 적힌 장 날짜, 같은 날짜는 가장 최근 보고만 */
+  const pts=(l,d,v)=>{const m=new Map();l.forEach(r=>{const x=d(r);if(x)m.set(x,v(r))});return[...m].sort((a,b)=>a[0]<b[0]?-1:1)};
+  putPen('#mkMix',`<div class="box">${mkChart('mix','통합 계좌 날짜별 원화 자산',[{name:'통합 계좌',c:'c7',pts:pts(mix.filter(r=>!r.fail),r=>r.date1,r=>r.asset)}],{w:62,min:5e3,tick:(v)=>(v/1e4).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만',val:v=>v.toLocaleString('ko-KR')+'원'})}</div>`);
+  putPen('#mkOld',`<div class="box"><div class="muted">${MOCK.acc.map(([n,,c])=>`<i class="k" style="background:var(--${c})"></i>${n}`).join(' &nbsp; ')}</div>${mkChart('old','기존 세 계좌 시작 대비 수익률',MOCK.acc.map(([n,,c],i)=>({name:n,c,wide:!i,pts:pts(old.filter(r=>!r.fail&&!r.acc[n].err),r=>r.acc[n].date,r=>r.acc[n].ret)})),{w:52,min:.02,tick:(v,s)=>(Math.abs(v)<s/1e3?0:v).toFixed(Math.max(0,-Math.floor(Math.log10(s)+1e-9)))+'%',val:v=>mkPct(v)})}<p class="muted">두 선이 겹치면 한국 A는 굵은 선, 한국 B는 가는 선으로 보여요.</p></div>`)}
+
 /* ---------- 탭 ---------- */
-const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['pension','연금'],['staff','직원'],['set','설정']];
+const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['pension','연금'],['mock','모의투자'],['staff','직원'],['set','설정']];
 function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}${k==='todo'&&todoMiss?`<span class="n">${todoMiss}</span>`:''}</button>`).join('');
   $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
-function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderPen();renderCards();renderSet();bar()}
+function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderPen();renderMock();renderCards();renderSet();bar()}
 
 document.addEventListener('click',async e=>{const t=e.target;
-  const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='pension')renderPen();if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
+  const g=t.closest('[data-go]');if(g){cur=g.dataset.go;try{localStorage.setItem('honey-next-tab',cur)}catch(_){}bar();window.scrollTo({top:0});if(cur==='pension')renderPen();if(cur==='mock')renderMock();if(cur==='board'){const f=$('#feed');f.scrollTop=f.scrollHeight}return}
   const f=t.closest('[data-f]');if(f){filt=f.dataset.f;renderBoard();return}
   const af=t.closest('[data-af]');if(af){aplF=af.dataset.af;renderApl();return}
   const bf=t.closest('[data-bf]');if(bf){bdF=bf.dataset.bf;renderBoardList();return}
@@ -493,6 +597,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(t.id==='eSave'){t.disabled=true;await saveEdit();t.disabled=false;return}
   if(t.id==='cpInv'){copy($('#invite').textContent);return}
   if(t.closest('[data-penre]')){penErr=false;renderPen();return}
+  if(t.closest('[data-mkre]')){mkErr=false;renderMock();return}
   const cl=t.closest('.clamp');if(cl){cl.classList.remove('clamp');return}
   if(t.id==='send'){const x=$('#say').value.trim();if(!x)return;if(!me){toast('설정에서 지금 보는 사람을 골라 주세요.');return}t.disabled=true;try{await post('chat',x);$('#say').value='';await load();renderBoard()}catch(err){toast('올리기 실패: '+err.message.slice(0,60))}t.disabled=false;return}
   const b=t.closest('[data-apok],[data-apre],[data-apx]');if(b&&isMaster()){const id=b.dataset.apok||b.dataset.apre||b.dataset.apx,ta=$(`textarea[data-apt="${id}"]`),txt=(ta&&ta.value.trim())||'';let body;
@@ -504,7 +609,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load('poll
 readCfg();
 try{const t=localStorage.getItem('honey-next-tab');if(TABS.some(x=>x[0]===t))cur=t}catch(e){}
 if(!cfg){$('#noCfg').classList.remove('hidden');$$('section[data-tab]').forEach(s=>s.classList.add('hidden'))}
-else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(cur==='pension'&&!pen&&!document.hidden)loadPen()},30000);setInterval(()=>{if(!typing()&&msgs.length){renderTodo();if(cur==='today')renderWho();bar()}},60000)}
+else{bar();load(true);setInterval(()=>load('poll'),30000);setInterval(()=>{if(cur==='pension'&&!pen&&!document.hidden)loadPen();if(cur==='mock'&&!document.hidden){if(!mkOk)loadMock();else renderMock()}},30000);setInterval(()=>{if(!typing()&&msgs.length){renderTodo();if(cur==='today')renderWho();bar()}},60000)}
 }
 </script>
 </body>
