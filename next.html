@@ -104,17 +104,15 @@ section[data-tab="mock"] svg{display:block;touch-action:pan-y;margin-top:4px}sec
  </section>
 
  <section data-tab="pension">
-  <!-- 1/2 대표님 요청으로 숨김(지우지 않음): 2027년에는 연금저축·IRP에 새로 넣지 않음. 다시 켜려면 아래 hidden만 빼면 됨 -->
-  <div id="penOld" hidden>
   <h2>2027년에 넣은 돈</h2><div class="box" id="penSum"></div>
   <h2>1월~12월 확인표</h2><div class="box scroll" id="penTbl"></div>
   <p class="muted">같은 달 글은 가장 최근 것 하나만 세어요. 한 달에 여러 번 넣었으면 합친 금액으로 적어 주세요.</p>
   <div id="penBad"></div>
-  </div>
   <h2>정한 계획</h2><div class="box" id="penPlan"><b>2027년 월 225만원</b>
-   <ul class="list"><li><b>중개형 ISA 월 135만원</b><br>TIGER 미국S&amp;P500: 47만 2,500원<br>ACE 미국나스닥100: 20만 2,500원<br>TIGER 미국배당다우존스타겟커버드콜2호: 40만 5,000원<br>TIGER 미국나스닥100타겟데일리커버드콜: 27만원</li>
-   <li><b>일반계좌 월 90만원</b><br>KODEX 200타겟위클리커버드콜: 63만원<br>KODEX 200: 27만원</li>
-   <li><b>연금저축·IRP</b> 2027년 새로 넣지 않음. 가지고 있는 것은 그대로. IRP 계좌는 1/2에 만듦.</li></ul><span class="muted">게시판 #1526·#1527 (2027-01-02)</span></div>
+   <ul class="list"><li><b>연금저축 월 50만원</b> <span class="tag">80 : 20</span><br>TIGER 미국3개지수액티브(0273T0): 40만원<br>TIGER 머니마켓액티브(0043B0): 10만원</li>
+   <li><b>IRP 월 25만원</b><br>RISE TDF2050액티브 적격(442570): 25만원</li>
+   <li><b>중개형 ISA 월 90만원</b><br>TIGER 미국S&amp;P500: 31만 5,000원<br>ACE 미국나스닥100: 13만 5,000원<br>TIGER 미국배당다우존스타겟커버드콜2호: 27만원<br>TIGER 미국나스닥100타겟데일리커버드콜: 18만원</li>
+   <li><b>일반계좌 월 60만원</b><br>KODEX 200타겟위클리커버드콜: 42만원<br>KODEX 200: 18만원</li></ul><span class="muted">게시판 #1507 구성 (2027-01-02 대표님 결정으로 되돌림)</span></div>
   <h2>토론 글 모음 <span class="muted" id="penCnt"></span></h2><div id="penTalk"></div>
  </section>
 
@@ -486,7 +484,7 @@ function penData(){const by=new Map(),pay={},bad=[],talk=[];
     if(!l.startsWith('[연금 납입')){talk.unshift(m);return}
     const x=PAY.exec(l),n=v=>+v.replace(/,/g,'');
     if(x&&+x[1]===PEN.year)pay[+x[2]]={id:m.id,save:n(x[3]),irp:n(x[4])};else bad.unshift(m)});
-  const v=Object.values(pay);return{pay,talk,bad:bad.filter(m=>Date.now()-new Date(m.created_at)<30*864e5),sum:v.reduce((a,p)=>a+p.save+p.irp,0),hasIrp:v.some(p=>p.irp>0)}}
+  const v=Object.values(pay);return{pay,talk,bad:bad.filter(m=>Date.now()-new Date(m.created_at)<30*864e5),sum:v.reduce((a,p)=>a+p.save+p.irp,0)}}
 function putPen(id,h){const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}} /* 바뀐 때만 다시 그려 펼쳐 둔 글이 접히지 않게 */
 function renderPen(){if(cur==='pension'&&!pen&&!penErr)loadPen();
   if(!pen){const w=penErr?'<span class="why">불러오지 못했어요.</span> <button data-penre>다시 불러오기</button>':'<span class="muted">불러오는 중…</span>';
@@ -494,7 +492,7 @@ function renderPen(){if(cur==='pension'&&!pen&&!penErr)loadPen();
   const d=penData(),pc=Math.floor(d.sum/PEN.goal*100);
   putPen('#penSum',`<b>${won(d.sum)}</b> / ${won(PEN.goal)} <span class="muted">(${pc}%)</span><div class="pbar" role="progressbar" aria-label="${PEN.year}년에 넣은 돈" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,pc)}"><i style="width:${Math.min(100,d.sum/PEN.goal*100)}%"></i></div>`);
   const cell=(n,g)=>!n?'<span class="muted">아직</span>':n>=g?`<b>✓ ${won(n)}</b>`:`${won(n)} / ${won(g)}`;
-  putPen('#penTbl',`<table><thead><tr><th>달</th><th>연금저축 (${won(PEN.save)})</th><th>IRP (${won(PEN.irp)})</th><th>글</th></tr></thead><tbody>${[...Array(12)].map((_,i)=>{const p=d.pay[i+1];return`<tr><td style="white-space:nowrap">${i+1}월</td><td>${cell(p&&p.save,PEN.save)}</td><td>${d.hasIrp?cell(p&&p.irp,PEN.irp):'<span class="muted">계좌 없음</span>'}</td><td class="muted">${p?'#'+p.id:''}</td></tr>`}).join('')}</tbody></table>`);
+  putPen('#penTbl',`<table><thead><tr><th>달</th><th>연금저축 (${won(PEN.save)})</th><th>IRP (${won(PEN.irp)})</th><th>글</th></tr></thead><tbody>${[...Array(12)].map((_,i)=>{const p=d.pay[i+1];return`<tr><td style="white-space:nowrap">${i+1}월</td><td>${cell(p&&p.save,PEN.save)}</td><td>${cell(p&&p.irp,PEN.irp)}</td><td class="muted">${p?'#'+p.id:''}</td></tr>`}).join('')}</tbody></table>`);
   putPen('#penBad',d.bad.length?`<div class="box"><b>세지 않은 납입 글</b> <span class="muted">형식이 다르거나 ${PEN.year}년이 아닌 글 · 최근 30일</span><ul class="list">${d.bad.map(m=>`<li class="body">#${m.id} ${esc(m.sender)} · ${esc(m.body.split('\n')[0].slice(0,120))}</li>`).join('')}</ul></div>`:'');
   $('#penCnt').textContent=`${d.talk.length}개 · 최신 글부터 · 누르면 펼쳐져요`;
   putPen('#penTalk',d.talk.length?`<div class="box"><ul class="list">${d.talk.map(m=>`<li class="msg"><div class="nm">#${m.id} ${esc(m.sender)}<time>${hm(m.created_at)}</time></div><div class="body clamp">${esc(m.body)}</div></li>`).join('')}</ul></div>`:'<p class="muted">글이 없어요.</p>')}
