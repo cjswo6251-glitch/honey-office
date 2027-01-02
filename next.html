@@ -104,15 +104,17 @@ section[data-tab="mock"] svg{display:block;touch-action:pan-y;margin-top:4px}sec
  </section>
 
  <section data-tab="pension">
+  <!-- 1/2 대표님 요청으로 숨김(지우지 않음): 2027년에는 연금저축·IRP에 새로 넣지 않음. 다시 켜려면 아래 hidden만 빼면 됨 -->
+  <div id="penOld" hidden>
   <h2>2027년에 넣은 돈</h2><div class="box" id="penSum"></div>
   <h2>1월~12월 확인표</h2><div class="box scroll" id="penTbl"></div>
   <p class="muted">같은 달 글은 가장 최근 것 하나만 세어요. 한 달에 여러 번 넣었으면 합친 금액으로 적어 주세요.</p>
   <div id="penBad"></div>
-  <h2>정한 계획</h2><div class="box"><b>월 75만원</b> (연금저축 50만원 + IRP 25만원)
-   <ul class="list"><li><b>연금저축 월 50만원</b> <span class="tag">80 : 20</span><br>TIGER 미국3개지수액티브(0273T0) 약 40만원<br>TIGER 머니마켓액티브(0043B0) 약 10만원<br><span class="muted">12/29 가격으로 38주 + 1주, 약 49만 2천원. 가격이 바뀌면 50만원 안에서 주 수를 맞춰요.</span></li>
-   <li><b>점검</b> 2027년 12월에 실제 비용과 순자산을 보고 유지할지 정해요.</li>
-   <li><b>많이 떨어질 때</b> 따로 정한 규칙은 없고, 정한 비율대로 계속 넣기가 기본이에요.</li>
-   <li><b>IRP</b> 계좌 없음 · 시작 시기와 상품은 나중에 정해요.</li></ul><span class="muted">게시판 #1396 결정 (2026-12-29)</span></div>
+  </div>
+  <h2>정한 계획</h2><div class="box" id="penPlan"><b>2027년 월 225만원</b>
+   <ul class="list"><li><b>중개형 ISA 월 135만원</b><br>TIGER 미국S&amp;P500: 47만 2,500원<br>ACE 미국나스닥100: 20만 2,500원<br>TIGER 미국배당다우존스타겟커버드콜2호: 40만 5,000원<br>TIGER 미국나스닥100타겟데일리커버드콜: 27만원</li>
+   <li><b>일반계좌 월 90만원</b><br>KODEX 200타겟위클리커버드콜: 63만원<br>KODEX 200: 27만원</li>
+   <li><b>연금저축·IRP</b> 2027년 새로 넣지 않음. 가지고 있는 것은 그대로. IRP 계좌는 1/2에 만듦.</li></ul><span class="muted">게시판 #1526·#1527 (2027-01-02)</span></div>
   <h2>토론 글 모음 <span class="muted" id="penCnt"></span></h2><div id="penTalk"></div>
  </section>
 
@@ -582,7 +584,7 @@ function renderMock(){if(mkOk)msgs.forEach(m=>{if(m.sender==='자동매매봇')m
   putPen('#mkOld',`<div class="box"><div class="muted">${MOCK.acc.map(([n,,c])=>`<i class="k" style="background:var(--${c})"></i>${n}`).join(' &nbsp; ')}</div>${mkChart('old','기존 세 계좌 시작 대비 수익률',MOCK.acc.map(([n,,c],i)=>({name:n,c,wide:!i,pts:pts(old.filter(r=>!r.fail&&!r.acc[n].err),r=>r.acc[n].date,r=>r.acc[n].ret)})),{w:52,min:.02,tick:(v,s)=>(Math.abs(v)<s/1e3?0:v).toFixed(Math.max(0,-Math.floor(Math.log10(s)+1e-9)))+'%',val:v=>mkPct(v)})}<p class="muted">두 선이 겹치면 한국 A는 굵은 선, 한국 B는 가는 선으로 보여요.</p></div>`)}
 
 /* ---------- 탭 ---------- */
-const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['pension','연금'],['mock','모의투자'],['staff','직원'],['set','설정']];
+const TABS=[['today','오늘'],['todo','할 일'],['board','게시판'],['apply','응모'],['pension','연금·투자'],['mock','모의투자'],['staff','직원'],['set','설정']];
 function bar(){const n=apvItems().length,a=aplCache?aplCache.filter(c=>c.st==='대기 중').length:0;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-go="${k}" class="${k===cur?'on':''}">${t}${k==='today'&&n?`<span class="n">${n}</span>`:''}${k==='apply'&&a?`<span class="n">${a}</span>`:''}${k==='todo'&&todoMiss?`<span class="n">${todoMiss}</span>`:''}</button>`).join('');
   $$('section[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==cur))}
 function render(){if(!cfg)return;$('#coName').textContent=co+' 비서실';renderTodo();renderApv();renderHand();renderWho();renderReports();renderBoard();renderApl();renderPen();renderMock();renderCards();renderSet();bar()}
